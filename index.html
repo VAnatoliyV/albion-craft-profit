@@ -8350,7 +8350,15 @@ function aiNoteHTML(text){
 let aiSeq = 0;   // новый ответ обрывает анимацию предыдущего
 const aiSleep = ms => new Promise(r=>setTimeout(r, ms));
 async function aiRender(a, title, animate){
-  const my = ++aiSeq, log=$('aiLog'), scroll=()=>{ log.scrollTop=1e9; };
+  // Прокрутка за текстом — только пока человек внизу окна: прокрутил вверх
+  // почитать — не дёргаем его вниз на каждой букве; вернулся вниз — снова едем.
+  const my = ++aiSeq, log=$('aiLog');
+  let follow = true;
+  const onScroll = () => { follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60; };
+  log.addEventListener('scroll', onScroll, {passive:true});
+  const scroll=()=>{ if(follow) log.scrollTop=1e9; };
+  try{ await aiRenderBody(); } finally { log.removeEventListener('scroll', onScroll); }
+  async function aiRenderBody(){
   const quick = !animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const cards=(a.cards||[]).filter(c=>c&&c.id);
   // 1) «печатает…»
@@ -8392,6 +8400,7 @@ async function aiRender(a, title, animate){
     }
   }
   d.appendChild(foot); scroll();
+  }
 }
 </script>
 <button id="aiBtn" onclick="aiToggle()" title="Помощник: готовые советы, что сейчас выгодно"><span class="ic">🤖</span><span>Спросить</span></button>
