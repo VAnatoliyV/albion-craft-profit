@@ -671,10 +671,10 @@ body.pix #dl a.dlb{font-family:var(--pix);letter-spacing:.5px;border-radius:0}
 .srvMini.big button .g{font-size:15px}
 
 /* ─── Помощник (нейросеть на нашем сервере) ─── */
-#aiBtn{position:fixed;right:18px;bottom:18px;z-index:900;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600;
+#aiBtn{position:fixed;right:22px;bottom:22px;z-index:900;border-radius:999px;padding:14px 24px;font-size:16.5px;font-weight:700;
   background:var(--accent);color:#241a05;border:0;box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;gap:7px;align-items:center}
 #aiBtn:hover{background:var(--accent2)}
-#aiBox{position:fixed;right:18px;bottom:72px;z-index:901;width:min(420px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));
+#aiBox{position:fixed;right:22px;bottom:86px;z-index:901;width:min(420px,calc(100vw - 24px));height:min(600px,calc(100vh - 110px));
   background:var(--panel);border:1px solid var(--border2);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.6);
   display:none;flex-direction:column;overflow:hidden}
 #aiBox.on{display:flex}
@@ -689,7 +689,30 @@ body.pix #dl a.dlb{font-family:var(--pix);letter-spacing:.5px;border-radius:0}
 .aiMsg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--border)}
 .aiMsg.bot.wait{color:var(--muted)}
 .aiMsg .meta{display:block;color:var(--muted);font-size:11px;margin-top:6px}
-@media (max-width:600px){#aiBtn{right:12px;bottom:12px}#aiBox{right:12px;bottom:62px}}
+#aiBtn .ic{font-size:20px;line-height:1}
+#aiBox{width:min(460px,calc(100vw - 24px));height:min(680px,calc(100vh - 120px))}
+@media (max-width:600px){#aiBtn{right:12px;bottom:12px;padding:10px 16px;font-size:14px}#aiBtn .ic{font-size:16px}#aiBox{right:12px;bottom:62px}}
+/* карточки ответа */
+.aiAns{align-self:stretch;display:flex;flex-direction:column;gap:8px}
+.aiAns .ttl{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.aiCard{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:9px 11px}
+.aiCard .n{font-weight:700;color:var(--accent);font-size:13px;width:16px;text-align:center}
+.aiCard img{width:46px;height:46px;flex:0 0 46px;border-radius:8px;background:rgba(255,255,255,.04)}
+.aiCard .bd{flex:1;min-width:0}
+.aiCard .nm{font-weight:600;font-size:13.5px;line-height:1.25}
+.aiCard .tr{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.aiCard .rt{font-size:12px;color:var(--text);margin-top:3px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.aiCard .rt .ar{color:var(--accent)}
+.aiCard .rt .bm{color:#c89cff}
+.aiCard .nums{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.aiCard .chip{font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--bg2);border:1px solid var(--border);white-space:nowrap}
+.aiCard .chip.g{color:#6fd49a;border-color:rgba(111,212,154,.35)}
+.aiCard .chip.y{color:var(--accent);border-color:rgba(238,188,78,.35)}
+.aiNote{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.5}
+.aiNote ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.aiNote li{display:flex;gap:7px}.aiNote li:before{content:'➜';color:var(--accent);flex:0 0 auto}
+.aiNote .risk{margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(240,120,90,.08);color:#f0a08a;font-size:12.5px}
+
 .setnote{margin-top:14px;color:var(--muted);font-size:11.5px;line-height:1.5}
 #gearBtn{margin-left:6px;font-size:15px;line-height:1}
 
@@ -8258,21 +8281,63 @@ function aiMsg(cls, text){
   $('aiLog').appendChild(d); $('aiLog').scrollTop=1e9; return d;
 }
 const aiRu = () => aiLang()==='ru';
-const aiAgo = t => { const m=Math.round((Date.now()-t)/6e4);
+const aiAgo = t => { const ms = typeof t==='number' ? t : Date.parse(t); const m=Math.max(0,Math.round((Date.now()-ms)/6e4));
   return aiRu() ? (m<1?'только что':m<60?m+' мин назад':Math.round(m/60)+' ч назад') : (m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'); };
 document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('#aiChips button'); if(!b) return;
   const id=b.dataset.c; aiMsg('me', b.textContent.trim());
   const a = aiCmds && aiCmds.answers && aiCmds.answers[id];
-  if(a && a.answer){ const m=aiMsg('bot', a.answer); const meta=document.createElement('span'); meta.className='meta';
-    meta.textContent=(aiRu()?'Ответ обновлён ':'Updated ')+aiAgo(a.at); m.appendChild(meta); }
+  if(a && a.answer) aiRender(a, b.textContent.trim());
   else aiMsg('bot wait', aiRu() ? 'Этот ответ ещё готовится — нейросеть как раз считает его. Загляни через несколько минут.'
                                : 'This answer is still being prepared — the AI is working on it. Check back in a few minutes.');
 });
 // пока окно открыто, подтягиваем свежие готовые ответы
 setInterval(()=>{ if($('aiBox') && $('aiBox').classList.contains('on')) aiLoadCmds(); }, 60000);
+
+// Готовый ответ: карточки предметов (картинка, маршрут стрелкой, цифры) + комментарий нейросети.
+const aiK = v => { if(v==null||!isFinite(v)) return '—'; const a=Math.abs(v);
+  return a>=1e6 ? (v/1e6).toFixed(a>=1e7?0:1).replace('.0','')+'m' : a>=1e3 ? (v/1e3).toFixed(a>=1e5?0:1).replace('.0','')+'k' : String(Math.round(v)); };
+const aiEsc = t => String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aiPlace(c){
+  const from = c.buyCity || c.city || '';
+  const to = c.channel==='Black Market' ? (aiRu()?'🖤 Чёрный рынок':'🖤 Black Market') : (c.sellCity || (c.channel && c.channel!==from ? c.channel : ''));
+  return to && to!==from ? `${aiEsc(from)} <span class="ar">➜</span> <span class="${c.channel==='Black Market'?'bm':''}">${aiEsc(to)}</span>` : aiEsc(from);
+}
+function aiCardHTML(c, i){
+  const ru=aiRu(), name = (ru ? c.ru : c.en) || c.en || c.ru || c.id;
+  const tier = c.tier ? `T${c.tier}${c.ench?'.'+c.ench:''}` : '';
+  const nums = [];
+  if(c.qty) nums.push(`<span class="chip">${ru?'Купить':'Buy'} ${c.qty} × ${aiK(c.cost)} = ${aiK(c.spend)}</span>`,
+                     `<span class="chip g">${ru?'Прибыль':'Profit'} ~${aiK(c.gain)}</span>`);
+  else { nums.push(`<span class="chip">${ru?'Себест.':'Cost'} ${aiK(c.cost)}</span>`,
+                   `<span class="chip g">+${aiK(c.profit)}/${ru?'шт':'pc'}${c.margin!=null?` · ${Math.round(c.margin)}%`:''}</span>`);
+    if(c.perDay) nums.push(`<span class="chip y">~${aiK(c.perDay)}/${ru?'день':'day'}</span>`); }
+  if(c.vol) nums.push(`<span class="chip">${ru?'Рынок':'Market'} ${aiK(c.vol)} ${ru?'шт/д':'pcs/d'}</span>`);
+  return `<div class="aiCard"><span class="n">${i+1}</span><img ${icoAttr(c.id,64)} alt="">
+    <div class="bd"><div class="nm">${aiEsc(name)}<span class="tr">${tier}</span></div>
+    <div class="rt">${aiPlace(c)}</div><div class="nums">${nums.join('')}</div></div></div>`;
+}
+function aiNoteHTML(text){
+  // модель не всегда соблюдает формат: «Риск:» вытаскиваем откуда угодно, сплошной абзац режем на предложения
+  let t = String(text||'').replace(/\s*(Риск|Risk)\s*:/g, '\n$1:');
+  let lines = t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(lines.filter(l=>!/^(риск|risk)\s*:/i.test(l)).length===1)
+    lines = lines.flatMap(l => /^(риск|risk)\s*:/i.test(l) ? [l] : l.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁ])/));
+  const risk=[], pts=[];
+  for(let l of lines){ l=l.replace(/^[-*•]\s*|^\d+[.)]\s*/,'').replace(/\*\*(.+?)\*\*/g,'$1');
+    if(/^(риск|risk)\s*:/i.test(l)) risk.push(l); else pts.push(l); }
+  return `<div class="aiNote">${pts.length?`<ul>${pts.map(p=>`<li><span>${aiEsc(p)}</span></li>`).join('')}</ul>`:''}${risk.map(r=>`<div class="risk">⚠️ ${aiEsc(r)}</div>`).join('')}</div>`;
+}
+function aiRender(a, title){
+  const d=document.createElement('div'); d.className='aiAns';
+  const cards=(a.cards||[]).filter(c=>c&&c.id);
+  d.innerHTML = `${cards.map(aiCardHTML).join('')}${aiNoteHTML(a.answer)}
+    <div class="ttl">🕒 ${(aiRu()?'Обновлено ':'Updated ')+aiAgo(a.at)} · ${aiEsc(REG.name)}</div>`;
+  $('aiLog').appendChild(d); $('aiLog').scrollTop=1e9;
+  if(typeof icoWatch==='function') icoWatch(d);
+}
 </script>
-<button id="aiBtn" onclick="aiToggle()" title="Помощник: готовые советы, что сейчас выгодно">🤖 <span>Спросить</span></button>
+<button id="aiBtn" onclick="aiToggle()" title="Помощник: готовые советы, что сейчас выгодно"><span class="ic">🤖</span><span>Спросить</span></button>
 <div id="aiBox" role="dialog" aria-label="Помощник">
   <div id="aiHead"><span style="font-size:20px">🤖</span><div><b>Помощник</b> <span class="badge b-warn">бета</span><div class="sub">Отвечает по живым ценам этого сервера</div></div><button class="x" onclick="aiToggle(false)">✕</button></div>
   <div id="aiChips">
