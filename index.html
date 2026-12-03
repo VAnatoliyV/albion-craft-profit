@@ -696,7 +696,7 @@ body.pix #dl a.dlb{font-family:var(--pix);letter-spacing:.5px;border-radius:0}
 .aiCard[data-k]{cursor:pointer;transition:border-color .15s,transform .15s}
 .aiCard[data-k]:hover{border-color:#3b82f6;transform:translateY(-1px)}
 .aiCard .go{margin-left:auto;align-self:center;color:#60a5fa;font-size:13px;font-weight:700;white-space:nowrap}
-tr.row.aiHit > td{background:rgba(59,130,246,.30)!important;box-shadow:inset 0 2px 0 #3b82f6,inset 0 -2px 0 #3b82f6}
+tr.row.aiHit > td{background:#1d3358!important;box-shadow:inset 0 2px 0 #3b82f6,inset 0 -2px 0 #3b82f6}
 tr.row.aiHit > td:first-child{box-shadow:inset 3px 2px 0 #3b82f6,inset 0 -2px 0 #3b82f6}
 .badge.b-ai{background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.45)}
 .aiCard .n{font-weight:800;color:var(--accent);font-size:20px;width:22px;text-align:center}
@@ -8361,7 +8361,11 @@ function aiFocusRow(){
   const tr = [...document.querySelectorAll('#tableWrap tr.row[data-ak]')].find(t=>t.dataset.ak===S.focusKey);
   if(!tr) return;
   tr.classList.add('aiHit');
-  if(!tr.__aiScrolled){ tr.__aiScrolled = true; tr.scrollIntoView({block:'center', behavior:'smooth'}); }
+  if(!tr.__aiScrolled){ tr.__aiScrolled = true;
+    // по вертикали — к строке, а вбок — в начало таблицы: строку видно с названия и до первых цифр
+    const tw=$('tableWrap');
+    tr.scrollIntoView({block:'center', inline:'nearest'});
+    if(tw) tw.scrollLeft=0; }
 }
 function aiCardHTML(c, i){
   const L=aiT();
