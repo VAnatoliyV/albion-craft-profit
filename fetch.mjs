@@ -93,10 +93,12 @@ export function sageParse(raw, today, valid){
 }
 
 // Разбор уведомления вебхука ao-sage (см. BONUS_HOOK). Правила те же, что у
-// sageParse: только Европа, только сегодняшний день, только 10 и 20%.
-export function hookParse(raw, today, valid){
+// sageParse: только свой сервер игры (region), только сегодняшний день, только 10 и 20%.
+// С 3.12.2026 вебхук присылает бонус всех трёх серверов, наш сервер хранит
+// каждый отдельно: /bonus.json?region=americas|asia (без region — Европа).
+export function hookParse(raw, today, valid, region='europe'){
   const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if(!j || j.region !== 'europe' || !Array.isArray(j.bonuses)) return null;
+  if(!j || j.region !== region || !Array.isArray(j.bonuses)) return null;
   if(today && j.date !== today) return null;
   const c = [], miss = [];
   for(const e of j.bonuses){
@@ -126,13 +128,17 @@ async function sageGet(url){
   }finally{ clearTimeout(kill); }
 }
 
-async function fetchDailyBonus(items){
+async function fetchDailyBonus(items, region='europe'){
   // чем считаем «нашей» категорию: всё, что реально встречается в предметах,
   // плюс зелья с едой и пять линий переработки
   const valid = new Set([...(items.items||[]).map(i=>i.cat), 'potion','meal']);
-  for(const [name, url, parse] of [['вебхук ao-sage', BONUS_HOOK, hookParse], ['ao-sage', SAGE_URL, sageParse], ['наш сервер', SAGE_MIRROR, sageParse]]){
+  // страница ao-sage и её зеркало — только Европа; у Америки и Азии только вебхук
+  const srcs = region === 'europe'
+    ? [['вебхук ao-sage', BONUS_HOOK, hookParse], ['ao-sage', SAGE_URL, sageParse], ['наш сервер', SAGE_MIRROR, sageParse]]
+    : [['вебхук ao-sage', BONUS_HOOK + '?region=' + region, hookParse]];
+  for(const [name, url, parse] of srcs){
     try{
-      const got = parse(await sageGet(url), bonusDay(), valid);
+      const got = parse(await sageGet(url), bonusDay(), valid, region);
       if(!got){ console.log(`дневной бонус (${name}): в ответе нет сегодняшнего опубликованного дня`); continue; }
       console.log(`дневной бонус ${got.d} (${name}): ${got.c.map(x=>x.k+' +'+Math.round(x.v*100)).join(', ')||'ничего не легло'}`);
       if(got.miss) console.log(`  не совпало с нашими категориями: ${got.miss.join(', ')}`);
@@ -526,7 +532,7 @@ async function main(){
 
   // Бонус дня у нас есть только для Европы (вебхук ao-sage шлёт region:"europe").
   // Для Америки и Азии честно ставим null — сайт оставит ручной выбор.
-  out.daily = REGION === 'europe' ? await fetchDailyBonus(items) : null;
+  out.daily = await fetchDailyBonus(items, REGION);
 
   out.t = Math.round(Date.now()/1000);
   const json = JSON.stringify(out);
