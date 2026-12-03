@@ -709,6 +709,14 @@ body.pix #dl a.dlb{font-family:var(--pix);letter-spacing:.5px;border-radius:0}
 .aiNote ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .aiNote li{display:flex;gap:9px}.aiNote li:before{content:'➜';color:var(--accent);flex:0 0 auto;font-weight:700}
 .aiNote .risk{margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(240,120,90,.1);color:#f4a890;font-size:15px;font-weight:600}
+.aiTyping{align-self:flex-start;background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.aiTyping i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;animation:aiDot 1s infinite ease-in-out}
+.aiTyping i:nth-child(2){animation-delay:.15s}.aiTyping i:nth-child(3){animation-delay:.3s}
+@keyframes aiDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-5px)}}
+.aiIn{animation:aiIn .35s ease-out both}
+@keyframes aiIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.aiNote .cur:after{content:'▍';color:var(--accent);animation:aiBlink .8s steps(1) infinite;margin-left:1px}
+@keyframes aiBlink{50%{opacity:0}}
 @media (max-width:600px){
   #aiBtn{right:12px;bottom:12px;padding:12px 18px;font-size:16px}#aiBtn .ic{font-size:19px}
   #aiBox{right:8px;left:8px;width:auto;bottom:70px;height:calc(100vh - 90px)}
@@ -8289,7 +8297,7 @@ document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('#aiChips button'); if(!b) return;
   const id=b.dataset.c; aiMsg('me', b.textContent.trim());
   const a = aiCmds && aiCmds.answers && aiCmds.answers[id];
-  if(a && a.answer) aiRender(a, b.textContent.trim());
+  if(a && a.answer) aiRender(a, b.textContent.trim(), true);
   else aiMsg('bot wait', aiRu() ? 'Этот ответ ещё готовится — нейросеть как раз считает его. Загляни через несколько минут.'
                                : 'This answer is still being prepared — the AI is working on it. Check back in a few minutes.');
 });
@@ -8330,13 +8338,51 @@ function aiNoteHTML(text){
     if(/^(риск|risk)\s*:/i.test(l)) risk.push(l); else pts.push(l); }
   return `<div class="aiNote">${pts.length?`<ul>${pts.map(p=>`<li><span>${aiEsc(p)}</span></li>`).join('')}</ul>`:''}${risk.map(r=>`<div class="risk">⚠️ ${aiEsc(r)}</div>`).join('')}</div>`;
 }
-function aiRender(a, title){
-  const d=document.createElement('div'); d.className='aiAns';
+let aiSeq = 0;   // новый ответ обрывает анимацию предыдущего
+const aiSleep = ms => new Promise(r=>setTimeout(r, ms));
+async function aiRender(a, title, animate){
+  const my = ++aiSeq, log=$('aiLog'), scroll=()=>{ log.scrollTop=1e9; };
+  const quick = !animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const cards=(a.cards||[]).filter(c=>c&&c.id);
-  d.innerHTML = `${cards.map(aiCardHTML).join('')}${aiNoteHTML(a.answer)}
-    <div class="ttl">🕒 ${(aiRu()?'Обновлено ':'Updated ')+aiAgo(a.at)} · ${aiEsc(REG.name)}</div>`;
-  $('aiLog').appendChild(d); $('aiLog').scrollTop=1e9;
-  if(typeof icoWatch==='function') icoWatch(d);
+  // 1) «печатает…»
+  if(!quick){
+    const t=document.createElement('div'); t.className='aiTyping';
+    t.innerHTML=`🤖 ${aiRu()?'печатает':'typing'} <i></i><i></i><i></i>`;
+    log.appendChild(t); scroll();
+    await aiSleep(700 + Math.random()*500);
+    t.remove(); if(my!==aiSeq) return;
+  }
+  const d=document.createElement('div'); d.className='aiAns'; log.appendChild(d);
+  // 2) карточки по одной
+  for(let i=0;i<cards.length;i++){
+    const w=document.createElement('div'); w.innerHTML=aiCardHTML(cards[i], i);
+    const el=w.firstElementChild; if(!quick) el.classList.add('aiIn');
+    d.appendChild(el); if(typeof icoWatch==='function') icoWatch(el); scroll();
+    if(!quick){ await aiSleep(260); if(my!==aiSeq) return; }
+  }
+  // 3) советы набираются по буквам
+  const w=document.createElement('div'); w.innerHTML=aiNoteHTML(a.answer);
+  const note=w.firstElementChild; d.appendChild(note);
+  const foot=document.createElement('div'); foot.className='ttl';
+  foot.textContent=`🕒 ${(aiRu()?'Обновлено ':'Updated ')+aiAgo(a.at)} · ${REG.name}`;
+  if(!quick){
+    note.classList.add('aiIn');
+    const parts=[...note.querySelectorAll('li > span, .risk')];
+    const texts=parts.map(p=>p.textContent); parts.forEach(p=>{ p.textContent=''; });
+    parts.forEach(p=>{ const li=p.closest('li'); if(li) li.style.visibility='hidden'; else p.style.visibility='hidden'; });
+    for(let k=0;k<parts.length;k++){
+      const p=parts[k], full=texts[k], li=p.closest('li');
+      (li||p).style.visibility=''; p.classList.add('cur');
+      for(let n=0;n<full.length;){
+        n=Math.min(full.length, n+2+Math.floor(Math.random()*3));   // по 2–4 буквы, как поток токенов
+        p.textContent=full.slice(0,n); scroll();
+        await aiSleep(16+Math.random()*18);
+        if(my!==aiSeq){ p.textContent=full; p.classList.remove('cur'); return; }
+      }
+      p.classList.remove('cur'); await aiSleep(120);
+    }
+  }
+  d.appendChild(foot); scroll();
 }
 </script>
 <button id="aiBtn" onclick="aiToggle()" title="Помощник: готовые советы, что сейчас выгодно"><span class="ic">🤖</span><span>Спросить</span></button>
