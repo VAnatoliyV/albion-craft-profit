@@ -8257,13 +8257,15 @@ function aiMsg(cls, text){
   const d=document.createElement('div'); d.className='aiMsg '+cls; d.textContent=text;
   $('aiLog').appendChild(d); $('aiLog').scrollTop=1e9; return d;
 }
-const aiAgo = t => { const m=Math.round((Date.now()-t)/6e4); return m<1?'только что':m<60?m+' мин назад':Math.round(m/60)+' ч назад'; };
+const aiRu = () => aiLang()==='ru';
+const aiAgo = t => { const m=Math.round((Date.now()-t)/6e4);
+  return aiRu() ? (m<1?'только что':m<60?m+' мин назад':Math.round(m/60)+' ч назад') : (m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'); };
 document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('#aiChips button'); if(!b || aiBusy) return;
   const id=b.dataset.c; aiMsg('me', b.textContent.trim());
   const a = aiCmds && aiCmds.answers && aiCmds.answers[id];
   if(a && a.answer){ const m=aiMsg('bot', a.answer); const meta=document.createElement('span'); meta.className='meta';
-    meta.textContent='Ответ обновлён '+aiAgo(a.at); m.appendChild(meta); }
+    meta.textContent=(aiRu()?'Ответ обновлён ':'Updated ')+aiAgo(a.at); m.appendChild(meta); }
   else aiStream('/'+id.replace('budget_','budget '));
 });
 window.aiAsk = e => { e.preventDefault(); const q=$('aiIn').value.trim(); if(!q||aiBusy) return; $('aiIn').value=''; aiMsg('me', q); aiStream(q); };
@@ -8282,7 +8284,7 @@ async function aiStream(q){
         const chunk=buf.slice(0,i); buf=buf.slice(i+2);
         const ev=(chunk.match(/^event: *(.*)$/m)||[])[1]||'message', data=(chunk.match(/^data: *(.*)$/m)||[])[1]||'{}';
         let d={}; try{ d=JSON.parse(data); }catch(_){}
-        if(ev==='queue'){ if(!text) m.textContent = d.pos>0 ? `В очереди: ${d.pos}. Нейросеть работает на нашем сервере, подожди немного…` : 'Думаю…'; }
+        if(ev==='queue'){ if(!text) m.textContent = d.pos>0 ? (aiRu() ? `В очереди: ${d.pos}. Нейросеть работает на нашем сервере, обычно ответ за 1–2 минуты…` : `Queue: ${d.pos}. The AI runs on our own server, an answer usually takes 1–2 minutes…`) : (aiRu()?'Думаю…':'Thinking…'); }
         else if(ev==='token'){ if(!text) m.classList.remove('wait'); text+=d.t||''; m.textContent=text; $('aiLog').scrollTop=1e9; }
         else if(ev==='error'){ m.textContent = d.error || 'Не получилось ответить.'; }
       }
@@ -8298,8 +8300,8 @@ async function aiStream(q){
   <div id="aiChips">
     <button data-c="profit">💰 Что выгодно</button><button data-c="craft">🛠 Крафт</button><button data-c="flip">🖤 Флип → ЧР</button>
     <button data-c="cityflip">🐂 Между городами</button><button data-c="ref">♻️ Переработка</button><button data-c="ench">💎 Рунофикация</button>
-    <button data-c="cons">🧪 Зелья и еда</button><button data-c="budget_100k">100к</button><button data-c="budget_500k">500к</button>
-    <button data-c="budget_1m">1м</button><button data-c="budget_5m">5м</button>
+    <button data-c="cons">🧪 Зелья и еда</button><button data-c="budget_100k">💵 100k</button><button data-c="budget_500k">💵 500k</button>
+    <button data-c="budget_1m">💵 1m</button><button data-c="budget_5m">💵 5m</button>
   </div>
   <div id="aiLog"><div class="aiMsg bot">Привет! Нажми кнопку сверху или спроси своими словами, например: «Что скрафтить на 2 миллиона?» Я смотрю на живые цены и расчёты сайта.</div></div>
   <form id="aiForm" onsubmit="aiAsk(event)"><input id="aiIn" maxlength="500" autocomplete="off" placeholder="Спроси что-нибудь… или /выгодно"><button type="submit">➤</button></form>
