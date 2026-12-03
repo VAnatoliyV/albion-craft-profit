@@ -2958,7 +2958,7 @@ function trDOM(root){
   let n;
   while((n=w.nextNode())){
     if(n.nodeType===3){
-      if(n.parentElement && n.parentElement.closest('.srvMini button,#optSrv button')) continue; // названия серверов не трогаем
+      if(n.parentElement && n.parentElement.closest('.srvMini button,#optSrv button,#aiLog')) continue; // названия серверов и ответы помощника (уже на нужном языке) не трогаем
       const v=trStr(n.nodeValue);
       if(v!=null) n.nodeValue=v;
     } else if(n.nodeType===1){
@@ -8272,14 +8272,26 @@ window.goHome   = ()=> nav('');
 // пересчитывает сама по кругу, свободные вопросы встают в очередь и печатаются потоком.
 const AI_URL = LIVE_URL + '/ai';
 let aiCmds = null, aiBusy = false;
-const aiLang = () => (typeof UI!=='undefined' && UI==='ru') ? 'ru' : 'en';
+const AI_LANGS = ['en','ru','es','pl','de','tr','fr','pt','it'];
+const aiLang = () => (typeof UI!=='undefined' && AI_LANGS.includes(UI)) ? UI : 'en';
+// подписи помощника на всех языках сайта (сам текст советов переводит сервер)
+const AI_L = {
+  en:{cost:'Cost',profit:'Profit',buy:'Buy',pc:'pc',day:'day',mkt:'Market',pcsd:'pcs/d',bm:'Black Market',typing:'typing',upd:'Updated',now:'just now',min:'min ago',h:'h ago',prep:'This answer is still being prepared — the AI is working on it. Check back in a few minutes.',hello:'Tap a button above — the answer is ready instantly. The AI on our server keeps recalculating these answers from this game server\'s live prices.'},
+  ru:{cost:'Себест.',profit:'Прибыль',buy:'Купить',pc:'шт',day:'день',mkt:'Рынок',pcsd:'шт/д',bm:'Чёрный рынок',typing:'печатает',upd:'Обновлено',now:'только что',min:'мин назад',h:'ч назад',prep:'Этот ответ ещё готовится — нейросеть как раз считает его. Загляни через несколько минут.',hello:'Нажми кнопку сверху — ответ готов сразу. Нейросеть на нашем сервере постоянно пересчитывает эти ответы по живым ценам этого сервера игры.'},
+  es:{cost:'Coste',profit:'Beneficio',buy:'Comprar',pc:'ud',day:'día',mkt:'Mercado',pcsd:'ud/d',bm:'Mercado negro',typing:'escribiendo',upd:'Actualizado',now:'ahora mismo',min:'min',h:'h',prep:'Esta respuesta aún se está preparando: la IA está trabajando en ella. Vuelve en unos minutos.',hello:'Pulsa un botón arriba: la respuesta está lista al instante. La IA de nuestro servidor recalcula estas respuestas con los precios en vivo de este servidor del juego.'},
+  pl:{cost:'Koszt',profit:'Zysk',buy:'Kup',pc:'szt',day:'dzień',mkt:'Rynek',pcsd:'szt/d',bm:'Czarny rynek',typing:'pisze',upd:'Zaktualizowano',now:'przed chwilą',min:'min temu',h:'godz. temu',prep:'Ta odpowiedź jest jeszcze przygotowywana — SI właśnie nad nią pracuje. Zajrzyj za kilka minut.',hello:'Naciśnij przycisk powyżej — odpowiedź jest gotowa od razu. SI na naszym serwerze stale przelicza te odpowiedzi według cen na żywo tego serwera gry.'},
+  de:{cost:'Kosten',profit:'Gewinn',buy:'Kaufe',pc:'Stk',day:'Tag',mkt:'Markt',pcsd:'Stk/T',bm:'Schwarzmarkt',typing:'schreibt',upd:'Aktualisiert',now:'gerade eben',min:'Min.',h:'Std.',prep:'Diese Antwort wird noch vorbereitet — die KI arbeitet gerade daran. Schau in ein paar Minuten wieder vorbei.',hello:'Tippe oben auf einen Knopf — die Antwort ist sofort da. Die KI auf unserem Server berechnet diese Antworten ständig nach den Live-Preisen dieses Spielservers neu.'},
+  tr:{cost:'Maliyet',profit:'Kâr',buy:'Al',pc:'adet',day:'gün',mkt:'Pazar',pcsd:'adet/g',bm:'Kara Pazar',typing:'yazıyor',upd:'Güncellendi',now:'az önce',min:'dk önce',h:'sa önce',prep:'Bu yanıt hâlâ hazırlanıyor — yapay zekâ üzerinde çalışıyor. Birkaç dakika sonra tekrar bak.',hello:'Yukarıdaki bir düğmeye bas — yanıt anında hazır. Sunucumuzdaki yapay zekâ bu yanıtları bu oyun sunucusunun canlı fiyatlarıyla sürekli yeniden hesaplıyor.'},
+  fr:{cost:'Coût',profit:'Profit',buy:'Acheter',pc:'pce',day:'jour',mkt:'Marché',pcsd:'pces/j',bm:'Marché noir',typing:'écrit',upd:'Mis à jour',now:'à l’instant',min:'min',h:'h',prep:'Cette réponse est encore en préparation — l’IA y travaille. Reviens dans quelques minutes.',hello:'Appuie sur un bouton en haut — la réponse est prête tout de suite. L’IA de notre serveur recalcule sans cesse ces réponses d’après les prix en direct de ce serveur de jeu.'},
+  pt:{cost:'Custo',profit:'Lucro',buy:'Comprar',pc:'un',day:'dia',mkt:'Mercado',pcsd:'un/d',bm:'Mercado Negro',typing:'digitando',upd:'Atualizado',now:'agora mesmo',min:'min atrás',h:'h atrás',prep:'Esta resposta ainda está sendo preparada — a IA está trabalhando nela. Volte em alguns minutos.',hello:'Toque num botão acima — a resposta fica pronta na hora. A IA do nosso servidor recalcula essas respostas o tempo todo pelos preços ao vivo deste servidor do jogo.'},
+  it:{cost:'Costo',profit:'Profitto',buy:'Compra',pc:'pz',day:'giorno',mkt:'Mercato',pcsd:'pz/g',bm:'Mercato nero',typing:'sta scrivendo',upd:'Aggiornato',now:'proprio ora',min:'min fa',h:'h fa',prep:'Questa risposta è ancora in preparazione — l’IA ci sta lavorando. Ricontrolla tra qualche minuto.',hello:'Premi un pulsante in alto — la risposta è pronta subito. L’IA sul nostro server ricalcola di continuo queste risposte in base ai prezzi in tempo reale di questo server di gioco.'},
+};
+const aiT = () => AI_L[aiLang()] || AI_L.en;
 function aiToggle(on){
   const b=$('aiBox'); const want = on===undefined ? !b.classList.contains('on') : on;
   b.classList.toggle('on', want);
   if(want){ aiLoadCmds();
-    const h=$('aiHello'); if(h && !h.textContent) h.textContent = aiRu()
-      ? 'Нажми кнопку сверху — ответ готов сразу. Нейросеть на нашем сервере постоянно пересчитывает эти ответы по живым ценам этого сервера игры.'
-      : 'Tap a button above — the answer is ready instantly. The AI on our server keeps recalculating these answers from this game server\'s live prices.'; }
+    const h=$('aiHello'); if(h && !h.textContent) h.textContent = aiT().hello; }
 }
 window.aiToggle = aiToggle;
 async function aiLoadCmds(){
@@ -8291,15 +8303,14 @@ function aiMsg(cls, text){
   $('aiLog').appendChild(d); $('aiLog').scrollTop=1e9; return d;
 }
 const aiRu = () => aiLang()==='ru';
-const aiAgo = t => { const ms = typeof t==='number' ? t : Date.parse(t); const m=Math.max(0,Math.round((Date.now()-ms)/6e4));
-  return aiRu() ? (m<1?'только что':m<60?m+' мин назад':Math.round(m/60)+' ч назад') : (m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'); };
+const aiAgo = t => { const ms = typeof t==='number' ? t : Date.parse(t); const m=Math.max(0,Math.round((Date.now()-ms)/6e4)); const L=aiT();
+  return m<1 ? L.now : m<60 ? m+' '+L.min : Math.round(m/60)+' '+L.h; };
 document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('#aiChips button'); if(!b) return;
   const id=b.dataset.c; aiMsg('me', b.textContent.trim());
   const a = aiCmds && aiCmds.answers && aiCmds.answers[id];
   if(a && a.answer) aiRender(a, b.textContent.trim(), true);
-  else aiMsg('bot wait', aiRu() ? 'Этот ответ ещё готовится — нейросеть как раз считает его. Загляни через несколько минут.'
-                               : 'This answer is still being prepared — the AI is working on it. Check back in a few minutes.');
+  else aiMsg('bot wait', aiT().prep);
 });
 // пока окно открыто, подтягиваем свежие готовые ответы
 setInterval(()=>{ if($('aiBox') && $('aiBox').classList.contains('on')) aiLoadCmds(); }, 60000);
@@ -8310,33 +8321,36 @@ const aiK = v => { if(v==null||!isFinite(v)) return '—'; const a=Math.abs(v);
 const aiEsc = t => String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function aiPlace(c){
   const from = c.buyCity || c.city || '';
-  const to = c.channel==='Black Market' ? (aiRu()?'🖤 Чёрный рынок':'🖤 Black Market') : (c.sellCity || (c.channel && c.channel!==from ? c.channel : ''));
+  const to = c.channel==='Black Market' ? '🖤 '+aiT().bm : (c.sellCity || (c.channel && c.channel!==from ? c.channel : ''));
   return to && to!==from ? `${aiEsc(from)} <span class="ar">➜</span> <span class="${c.channel==='Black Market'?'bm':''}">${aiEsc(to)}</span>` : aiEsc(from);
 }
 function aiCardHTML(c, i){
-  const ru=aiRu(), name = (ru ? c.ru : c.en) || c.en || c.ru || c.id;
+  const L=aiT();
+  // название — из словаря самого сайта на выбранном языке предметов, иначе из ответа сервера
+  let name = (typeof nameOfId==='function' && DATA) ? nameOfId(c.id) : '';
+  if(!name || name===c.id) name = (aiLang()==='ru' ? c.ru : c.en) || c.en || c.ru || c.id;
   const tier = c.tier ? `T${c.tier}${c.ench?'.'+c.ench:''}` : '';
   const nums = [];
-  if(c.qty) nums.push(`<span class="chip">${ru?'Купить':'Buy'} ${c.qty} × ${aiK(c.cost)} = ${aiK(c.spend)}</span>`,
-                     `<span class="chip g">${ru?'Прибыль':'Profit'} ~${aiK(c.gain)}</span>`);
-  else { nums.push(`<span class="chip">${ru?'Себест.':'Cost'} ${aiK(c.cost)}</span>`,
-                   `<span class="chip g">+${aiK(c.profit)}/${ru?'шт':'pc'}${c.margin!=null?` · ${Math.round(c.margin)}%`:''}</span>`);
-    if(c.perDay) nums.push(`<span class="chip y">~${aiK(c.perDay)}/${ru?'день':'day'}</span>`); }
-  if(c.vol) nums.push(`<span class="chip">${ru?'Рынок':'Market'} ${aiK(c.vol)} ${ru?'шт/д':'pcs/d'}</span>`);
+  if(c.qty) nums.push(`<span class="chip">${L.buy} ${c.qty} × ${aiK(c.cost)} = ${aiK(c.spend)}</span>`,
+                     `<span class="chip g">${L.profit} ~${aiK(c.gain)}</span>`);
+  else { nums.push(`<span class="chip">${L.cost} ${aiK(c.cost)}</span>`,
+                   `<span class="chip g">+${aiK(c.profit)}/${L.pc}${c.margin!=null?` · ${Math.round(c.margin)}%`:''}</span>`);
+    if(c.perDay) nums.push(`<span class="chip y">~${aiK(c.perDay)}/${L.day}</span>`); }
+  if(c.vol) nums.push(`<span class="chip">${L.mkt} ${aiK(c.vol)} ${L.pcsd}</span>`);
   return `<div class="aiCard"><span class="n">${i+1}</span><img ${icoAttr(c.id,64)} alt="">
     <div class="bd"><div class="nm">${aiEsc(name)}<span class="tr">${tier}</span></div>
     <div class="rt">${aiPlace(c)}</div><div class="nums">${nums.join('')}</div></div></div>`;
 }
 function aiNoteHTML(text){
   // модель не всегда соблюдает формат: «Риск:» вытаскиваем откуда угодно, сплошной абзац режем на предложения
-  let t = String(text||'').replace(/\s*(Риск|Risk)\s*:/g, '\n$1:');
+  let t = String(text||'').replace(/\s*(Риск|Risk|Riesgo|Ryzyko|Risiko|Risque|Risco|Rischio)\s*:/g, '\n$1:');
   let lines = t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-  if(lines.filter(l=>!/^(риск|risk)\s*:/i.test(l)).length===1)
-    lines = lines.flatMap(l => /^(риск|risk)\s*:/i.test(l) ? [l] : l.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁ])/));
+  if(lines.filter(l=>!/^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l)).length===1)
+    lines = lines.flatMap(l => /^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l) ? [l] : l.split(/(?<=[.!?])\s+(?=\p{Lu})/u));
   const risk=[], pts=[];
   for(let l of lines){ l=l.replace(/^[-*•]\s*|^\d+[.)]\s*/,'').replace(/\*\*(.+?)\*\*/g,'$1');
-    if(/^(риск|risk)\s*:/i.test(l)) risk.push(l); else pts.push(l); }
-  return `<div class="aiNote">${pts.length?`<ul>${pts.map(p=>`<li><span>${aiEsc(p)}</span></li>`).join('')}</ul>`:''}${risk.map(r=>`<div class="risk">⚠️ ${aiEsc(r)}</div>`).join('')}</div>`;
+    if(/^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l)) risk.push(l); else pts.push(l); }
+  return `<div class="aiNote" translate="no">${pts.length?`<ul>${pts.map(p=>`<li><span>${aiEsc(p)}</span></li>`).join('')}</ul>`:''}${risk.map(r=>`<div class="risk">⚠️ ${aiEsc(r)}</div>`).join('')}</div>`;
 }
 let aiSeq = 0;   // новый ответ обрывает анимацию предыдущего
 const aiSleep = ms => new Promise(r=>setTimeout(r, ms));
@@ -8347,7 +8361,7 @@ async function aiRender(a, title, animate){
   // 1) «печатает…»
   if(!quick){
     const t=document.createElement('div'); t.className='aiTyping';
-    t.innerHTML=`🤖 ${aiRu()?'печатает':'typing'} <i></i><i></i><i></i>`;
+    t.innerHTML=`🤖 ${aiT().typing} <i></i><i></i><i></i>`;
     log.appendChild(t); scroll();
     await aiSleep(700 + Math.random()*500);
     t.remove(); if(my!==aiSeq) return;
@@ -8364,7 +8378,7 @@ async function aiRender(a, title, animate){
   const w=document.createElement('div'); w.innerHTML=aiNoteHTML(a.answer);
   const note=w.firstElementChild; d.appendChild(note);
   const foot=document.createElement('div'); foot.className='ttl';
-  foot.textContent=`🕒 ${(aiRu()?'Обновлено ':'Updated ')+aiAgo(a.at)} · ${REG.name}`;
+  foot.textContent=`🕒 ${aiT().upd} ${aiAgo(a.at)} · ${REG.name}`;
   if(!quick){
     note.classList.add('aiIn');
     const parts=[...note.querySelectorAll('li > span, .risk')];
