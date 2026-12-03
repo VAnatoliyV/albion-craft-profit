@@ -115,8 +115,11 @@ export function hookParse(raw, today, valid, region='europe'){
   return out;
 }
 
-// Сутки бонуса начинаются в 10:00 UTC, вместе с обслуживанием серверов.
-export const bonusDay = (now=Date.now()) => new Date(now - 10*3600*1000).toISOString().slice(0,10);
+// Сутки бонуса начинаются вместе с обслуживанием сервера: Европа и Америка — в
+// 10:00 UTC, Азия — в 23:00 UTC накануне (день «3 декабря» идёт с 2-го 23:00 до 3-го 23:00).
+export const BONUS_RESET_H = { europe: 10, americas: 10, asia: -1 };
+export const bonusDay = (now=Date.now(), region='europe') =>
+  new Date(now - (BONUS_RESET_H[region] ?? 10)*3600*1000).toISOString().slice(0,10);
 
 async function sageGet(url){
   const ctrl = new AbortController();
@@ -138,7 +141,7 @@ async function fetchDailyBonus(items, region='europe'){
     : [['вебхук ao-sage', BONUS_HOOK + '?region=' + region, hookParse]];
   for(const [name, url, parse] of srcs){
     try{
-      const got = parse(await sageGet(url), bonusDay(), valid, region);
+      const got = parse(await sageGet(url), bonusDay(Date.now(), region), valid, region);
       if(!got){ console.log(`дневной бонус (${name}): в ответе нет сегодняшнего опубликованного дня`); continue; }
       console.log(`дневной бонус ${got.d} (${name}): ${got.c.map(x=>x.k+' +'+Math.round(x.v*100)).join(', ')||'ничего не легло'}`);
       if(got.miss) console.log(`  не совпало с нашими категориями: ${got.miss.join(', ')}`);

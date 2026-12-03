@@ -3026,7 +3026,8 @@ const DAILY_KEY = REGION==='europe' ? 'acp_daily' : 'acp_daily_'+REGION; // у �
 // серверов, а не в полночь UTC. По календарной дате отметка стиралась в 00:00 UTC,
 // и десять часов подряд сайт считал себестоимость без сегодняшнего бонуса, хотя
 // в игре он ещё действовал. Сдвигаем сутки на 10 часов назад.
-const DAILY_RESET_H = 10;
+// Азия обслуживается в 23:00 UTC: её день бонуса начинается накануне в 23:00 (сдвиг −1 ч).
+const DAILY_RESET_H = REGION==='asia' ? -1 : 10;
 const dayStamp = () => new Date(Date.now() - DAILY_RESET_H*3600*1000).toISOString().slice(0,10);
 // хранится как [{k:'chain:hide', v:0.10}, ...]; старый формат (просто строки) читаем тоже
 const normDaily = a => (a||[]).map(x => typeof x==='string' ? {k:x, v:CFG.dailyBonus} : x)
