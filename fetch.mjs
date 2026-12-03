@@ -1,7 +1,9 @@
 // «Мини-сервер» Albion Craft Profit: собирает цены с Albion Online Data Project
 // и складывает компактный снимок в data.json. Запускается GitHub Actions по расписанию.
 // Требует Node 18+ (глобальный fetch). Зависимостей нет.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { resolve as pathResolve, join as pathJoin } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // ─── Дневной бонус производства ─────────────────────────────────────────────
 // Игра его наружу не отдаёт, и сборщик цен Albion Online Data Project тоже: он
@@ -143,7 +145,28 @@ async function fetchDailyBonus(items){
   return null;
 }
 
-const API = 'https://europe.albion-online-data.com/api/v2/stats';
+// ─── Сервер игры ────────────────────────────────────────────────────────────
+// Один прогон — один сервер: REGION=europe (по умолчанию), americas или asia.
+// У каждого сервера свой хост API и свой лимит запросов, поэтому в Actions три
+// сбора идут параллельно отдельными задачами и друг другу не мешают.
+// Европа пишет в прежние data.json / data-stats.json, чтобы сайт и Albion
+// Journal, которые их уже читают, ничего не заметили.
+const REGIONS = {
+  europe:   { host: 'europe.albion-online-data.com', suffix: '' },
+  americas: { host: 'west.albion-online-data.com',   suffix: '-americas' },
+  asia:     { host: 'east.albion-online-data.com',   suffix: '-asia' },
+};
+const REGION = (process.env.REGION || 'europe').trim().toLowerCase();
+if(!REGIONS[REGION]){
+  console.error(`Неизвестный REGION="${REGION}", допустимо: ${Object.keys(REGIONS).join(', ')}`);
+  process.exit(2);
+}
+const { host: API_HOST, suffix: OUT_SUFFIX } = REGIONS[REGION];
+const API = `https://${API_HOST}/api/v2/stats`;
+// Куда писать снимок. По умолчанию — рядом с fetch.mjs (как в Actions); на
+// нашем сервере checkout только для чтения, и там задают OUT_DIR.
+const OUT_DIR = pathResolve(process.env.OUT_DIR || fileURLToPath(new URL('.', import.meta.url)));
+const DATA_FILE = `data${OUT_SUFFIX}.json`, STATS_FILE = `data-stats${OUT_SUFFIX}.json`;
 const CITIES = ['Martlock','Bridgewatch','Lymhurst','Fort Sterling','Thetford','Caerleon','Brecilien'];
 const CITY_IDX = Object.fromEntries(CITIES.map((c,i)=>[c,i]));
 const HIST_DAYS = 7;
@@ -165,6 +188,22 @@ const CONCURRENCY = 2;
 // и 300 за 5 минут. Берём с запасом — сбор идёт чуть дольше, зато без отказов.
 const RL_PER_MIN = 165;
 const RL_PER_5MIN = 285;
+
+// Ниже этих чисел снимок считаем браком и не пишем (см. конец main).
+const MIN_DATA = {
+  europe:   { bm: 200, mats: 50 },
+  americas: { bm: 200, mats: 50 },
+  asia:     { bm: 200, mats: 50 },
+};
+// Одна проверка на всё: и для только что собранного снимка, и для готового,
+// который Actions забирают с нашего сервера (режим --check). Возвращает текст
+// причины или null, если снимок годный.
+function tooLittle(bm, mats){
+  const min = MIN_DATA[REGION];
+  if(bm < min.bm || mats < min.mats)
+    return `слишком мало данных (${REGION}: ЧР ${bm} < ${min.bm} или материалов ${mats} < ${min.mats})`;
+  return null;
+}
 
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 const chunks = (a,n) => { const o=[]; for(let i=0;i<a.length;i+=n) o.push(a.slice(i,i+n)); return o; };
@@ -304,6 +343,7 @@ async function main(){
 
   // 1) материалы, артефакты, полные журналы — обычное качество, все города
   const matAll = [...new Set([...matIds, ...journalIds])];
+  console.log(`сервер ${REGION}: ${API_HOST}`);
   console.log(`materials/artifacts/journals: ${matAll.length} ids`);
   await runPool(chunks(matAll, PRICE_BATCH).map(ch => async ()=>{
     const d = await getJSON(`${API}/prices/${encodeURIComponent(ch.join(','))}.json?locations=${encodeURIComponent(CITIES.join(','))}&qualities=1`);
@@ -484,11 +524,14 @@ async function main(){
   console.log(`месячная норма материалов: ${Object.keys(out.mb).length}`);
   console.log(`тренды: материалы ${Object.keys(out.mh).length}, ЧР ${Object.keys(out.bh).length}, города ${Object.keys(out.ih).length}`);
 
-  out.daily = await fetchDailyBonus(items);
+  // Бонус дня у нас есть только для Европы (вебхук ao-sage шлёт region:"europe").
+  // Для Америки и Азии честно ставим null — сайт оставит ручной выбор.
+  out.daily = REGION === 'europe' ? await fetchDailyBonus(items) : null;
 
   out.t = Math.round(Date.now()/1000);
   const json = JSON.stringify(out);
   const stats = {
+    region: REGION,
     collectSec: Math.round((Date.now()-startedAt)/1000),
     materials: Object.keys(out.m).length,
     itemsWithCityPrices: Object.keys(out.c).length,
@@ -505,13 +548,42 @@ async function main(){
   console.log('RESULT', JSON.stringify(stats));
 
   // защита от порчи данных: не перезаписываем хороший снимок мусором
-  if(stats.itemsWithBM < 200 || stats.materials < 50){
-    console.error('Слишком мало данных — снимок не сохранён (вероятно, API недоступен).');
+  // Пороги свои у каждого сервера: в Европе обычный прогон даёт ~3700 предметов
+  // ЧР и ~1300 материалов, на Америке и Азии клиентов-сборщиков меньше.
+  const bad = tooLittle(stats.itemsWithBM, stats.materials);
+  if(bad){
+    console.error(`${bad} — снимок не сохранён (вероятно, API недоступен).`);
     process.exit(1);
   }
-  await writeFile(new URL('./data.json', import.meta.url), json);
-  await writeFile(new URL('./data-stats.json', import.meta.url), JSON.stringify({...stats, builtAt:new Date().toISOString()}, null, 2));
-  console.log('data.json записан:', stats.sizeKB, 'КБ');
+  await mkdir(OUT_DIR, { recursive: true });
+  // Сначала данные, потом паспорт: кто смотрит на builtAt, увидит его только
+  // когда данные уже на месте.
+  await writeFile(pathJoin(OUT_DIR, DATA_FILE), json);
+  await writeFile(pathJoin(OUT_DIR, STATS_FILE), JSON.stringify({...stats, builtAt:new Date().toISOString()}, null, 2));
+  console.log(`${pathJoin(OUT_DIR, DATA_FILE)} записан:`, stats.sizeKB, 'КБ');
 }
 
-main().catch(e=>{ console.error(e); process.exit(1); });
+// REGION=… OUT_DIR=… node fetch.mjs --check — проверить уже готовый снимок
+// (его кладёт наш сервер), ничего не собирая. Годен, если паспорт моложе
+// MAX_AGE_MIN минут (по умолчанию 45), сервер в паспорте наш, а в самих данных
+// не меньше предметов ЧР и материалов, чем требует та же защита, что при сборе.
+// Выход 0 — годен, 1 — нет (причина в stderr).
+async function check(){
+  const maxAge = Number(process.env.MAX_AGE_MIN || 45);
+  const fail = why => { console.error(`${REGION}: снимок не годится — ${why}`); process.exit(1); };
+  let data, stats;
+  try{ stats = JSON.parse(await readFile(pathJoin(OUT_DIR, STATS_FILE), 'utf8')); }catch(e){ fail(`${STATS_FILE}: ${e.message}`); }
+  try{ data = JSON.parse(await readFile(pathJoin(OUT_DIR, DATA_FILE), 'utf8')); }catch(e){ fail(`${DATA_FILE}: ${e.message}`); }
+  if(stats.region && stats.region !== REGION) fail(`в паспорте сервер ${stats.region}`);
+  const built = Date.parse(stats.builtAt);
+  if(!Number.isFinite(built)) fail('в паспорте нет builtAt');
+  const age = Math.round((Date.now() - built)/6e4);
+  if(age > maxAge) fail(`паспорту ${age} мин, порог ${maxAge}`);
+  if(!data || typeof data !== 'object' || !data.t || !data.m || !data.b) fail('в данных нет t/m/b');
+  // считаем по самим данным, а не по паспорту: паспорт мог доехать от другого снимка
+  const bad = tooLittle(Object.keys(data.b).length, Object.keys(data.m).length);
+  if(bad) fail(bad);
+  console.log(`${REGION}: снимок годен (${age} мин, ЧР ${Object.keys(data.b).length}, материалов ${Object.keys(data.m).length})`);
+}
+
+(process.argv.includes('--check') ? check() : main()).catch(e=>{ console.error(e); process.exit(1); });
