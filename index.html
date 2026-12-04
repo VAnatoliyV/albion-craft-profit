@@ -2941,8 +2941,20 @@ Object.assign(T_UI, {"Играешь на Америке? Карта Амери�
 Object.assign(T_UI, {"✓ артефакт выгоднее на {}": ["✓ the artifact is cheaper by {}", "✓ el artefacto sale más barato por {}"], "✓ кристалл выгоднее на {}": ["✓ the crystal is cheaper by {}", "✓ el cristal sale más barato por {}"]});
 Object.assign(T_UI, {"с вещами в Карлеон не телепортнуться, только своим ходом через красные зоны": ["you can’t teleport to Caerleon with items, only travel on foot through red zones", "no puedes teletransportarte a Caerleon con objetos, solo ir a pie por zonas rojas"]});
 Object.assign(T_UI, {"дешевле на {}": ["cheaper by {}", "más barato por {}"], "Что дешевле": ["Whichever is cheaper", "El más barato"], "Только артефакт": ["Artifact only", "Solo artefacto"], "Только кристалл": ["Crystal only", "Solo cristal"], "⟡ кристалл вместо артефакта": ["⟡ crystal instead of the artifact", "⟡ cristal en lugar del artefacto"], "артефакт, а не кристалл": ["artifact, not the crystal", "artefacto, no el cristal"], "кристалл": ["crystal", "cristal"], "У каждой артефактной вещи два рецепта. Первый: ресурсы плюс сам артефакт. Второй: те же ресурсы плюс кристалл (например, «Кристаллизованный ужас» вместо «Забрала из адской ткани»). Один кристалл подходит ко всей группе артефактов своего тира, поэтому часто он дешевле.\n\n«Что дешевле»: сайт сравнивает оба в городе крафта и берёт дешёвый. В карточке предмета видно, что выбрано и почём был второй вариант.\n\n«Только артефакт» и «Только кристалл»: если ты уже купил одно из двух или не хочешь возиться со вторым.": ["Every artifact item has two recipes. One: the resources plus the artifact itself. Two: the same resources plus a crystal (for example, “Crystallized Dread” instead of “Infernal Cloth Visor”). One crystal covers a whole group of artifacts of its tier, so it is often cheaper.\n\n“Whichever is cheaper”: the site compares both in the crafting city and takes the cheaper one. The item card shows which was picked and what the other option cost.\n\n“Artifact only” and “Crystal only”: if you’ve already bought one of the two or don’t want to bother with the other.", "Cada objeto con artefacto tiene dos recetas. Una: los recursos más el propio artefacto. Otra: los mismos recursos más un cristal (por ejemplo, «Terror cristalizado» en lugar de «Visera de tela infernal»). Un cristal sirve para todo un grupo de artefactos de su tier, así que a menudo sale más barato.\n\n«El más barato»: la web compara ambos en la ciudad de fabricación y elige el más barato. La ficha del objeto muestra cuál se eligió y cuánto costaba la otra opción.\n\n«Solo artefacto» y «Solo cristal»: si ya compraste uno de los dos o no quieres complicarte con el otro."], "У этой вещи два рецепта: с артефактом или с кристаллом, остальное одинаковое. В себестоимость идёт то, что дешевле в городе крафта. Переключить можно в настройках, «Артефакт».": ["This item has two recipes: with the artifact or with a crystal, everything else is the same. The cost uses whichever is cheaper in the crafting city. You can switch it in the settings, “Artifact”.", "Este objeto tiene dos recetas: con artefacto o con cristal; lo demás es igual. En el coste entra el más barato en la ciudad de fabricación. Se puede cambiar en los ajustes, en «Artefacto»."]});
+// Одни и те же подписи переводятся снова и снова: «Сбыт», «шт», названия колонок
+// в каждой строке таблицы. Перевод чистая функция от строки, языка и словаря,
+// поэтому помним ответ. Словарь языка докачивается один раз при старте, тогда и чистим.
+const TR_CACHE=new Map();
 function trStr(t){
   if(UI==='ru') return null;
+  const c=TR_CACHE.get(t);
+  if(c!==undefined) return c;
+  const v=trStr0(t);
+  if(TR_CACHE.size>50000) TR_CACHE.clear();
+  TR_CACHE.set(t, v);
+  return v;
+}
+function trStr0(t){
   const k=t.trim(); if(!k) return null;
   let out=null;
   { const v=uiRow(T_UI[k], k); if(v && v!==k) out=t.replace(k, v); }
@@ -2956,37 +2968,64 @@ function trStr(t){
   return res;
 }
 let trBusy=false;
-function trDOM(root){
-  if(UI==='ru' || trBusy) return;
-  trBusy=true;
-  const w=document.createTreeWalker(root||document.body, NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
-  let n;
-  while((n=w.nextNode())){
-    if(n.nodeType===3){
-      if(n.parentElement && n.parentElement.closest('.srvMini button,#optSrv button,#aiLog')) continue; // названия серверов и ответы помощника (уже на нужном языке) не трогаем
-      const v=trStr(n.nodeValue);
-      if(v!=null) n.nodeValue=v;
-    } else if(n.nodeType===1){
-      for(const a of ['title','placeholder']){
-        const cur=n.getAttribute&&n.getAttribute(a);
-        if(!cur) continue;
-        const v=trStr(cur);
-        if(v!=null) n.setAttribute(a,v);
-      }
+// Код страницы тоже лежит в body текстом внутри <script>, сотни килобайт. Его
+// переводить незачем, а обходить словарём каждый раз дорого, поэтому пропускаем.
+const TR_SKIP={SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1};
+const TR_FILTER={acceptNode:n=>n.nodeType===1 && TR_SKIP[n.tagName] ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT};
+function trOne(n){
+  if(n.nodeType===3){
+    const p=n.parentElement;
+    if(!p || TR_SKIP[p.tagName]) return;
+    if(p.closest('.srvMini button,#optSrv button,#aiLog')) return; // названия серверов и ответы помощника (уже на нужном языке) не трогаем
+    const v=trStr(n.nodeValue);
+    if(v!=null && v!==n.nodeValue) n.nodeValue=v;
+  } else if(n.nodeType===1){
+    for(const a of ['title','placeholder']){
+      const cur=n.getAttribute&&n.getAttribute(a);
+      if(!cur) continue;
+      const v=trStr(cur);
+      if(v!=null && v!==cur) n.setAttribute(a,v);
     }
   }
-  trBusy=false;
 }
-// Страница перерисовывается кусками, поэтому следим за изменениями и
-// переводим свежие узлы. Своё же изменение под флагом, чтобы не зациклиться.
-let trQueued=false;
+function trDOM(root){
+  if(UI==='ru' || trBusy) return;
+  root=root||document.body;
+  trBusy=true;
+  try{
+    if(root.nodeType===3){ trOne(root); return; }
+    if(root.nodeType!==1 || TR_SKIP[root.tagName]) return;
+    trOne(root);
+    const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT, TR_FILTER);
+    let n;
+    while((n=w.nextNode())) trOne(n);
+  } finally { trBusy=false; }
+}
+// Страница перерисовывается кусками, поэтому следим за изменениями и переводим
+// только то, что поменялось: раньше на каждый чих заново обходили всю страницу,
+// и любое переключение раздела стоило полсекунды на слабом телефоне. Наши же
+// собственные замены после прохода выбрасываем из очереди, чтобы не зациклиться.
+let trQueued=false, trObs=null;
+const trDirty=new Set(), trAttr=new Set();
 function trWatch(){
-  const obs=new MutationObserver(()=>{
-    if(UI==='ru' || trBusy || trQueued) return;
+  trObs=new MutationObserver(recs=>{
+    if(UI==='ru') return;
+    for(const r of recs){
+      if(r.type==='characterData') trDirty.add(r.target);
+      else if(r.type==='attributes') trAttr.add(r.target);
+      else for(const n of r.addedNodes) trDirty.add(n);
+    }
+    if(trQueued || !(trDirty.size||trAttr.size)) return;
     trQueued=true;
-    requestAnimationFrame(()=>{ trQueued=false; trDOM(document.body); });
+    requestAnimationFrame(()=>{
+      trQueued=false;
+      const nodes=[...trDirty], els=[...trAttr]; trDirty.clear(); trAttr.clear();
+      for(const n of nodes) if(n.isConnected) trDOM(n);
+      if(!trBusy) for(const e of els) if(e.isConnected) trOne(e);
+      trObs.takeRecords();
+    });
   });
-  obs.observe(document.body, {childList:true, subtree:true, characterData:true});
+  trObs.observe(document.body, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['title','placeholder']});
 }
 window.setUI = v => {
   v = LANGS.includes(v) ? v : 'ru';
@@ -8102,7 +8141,9 @@ function paintDriftNow(box){
       const y=(стр+0.5)/Math.ceil(L.n/L.кол)*100 + ((i*53+li*17)%16) - 8;
       const d=L.d[0]+((i*13+li*5)%(L.d[1]-L.d[0]));
       const dx=((i%2?1:-1)*(18+li*10))+'px', dy=((i%3?-1:1)*(26+li*12))+'px';
-      html+=`<img src="${icoLocal ? icoCopy(id) : ICO_RENDER+id+'.png?size='+(L.s<80?109:217)+'&quality=1'}"
+      // Фон полупрозрачный, тонкости рисунка не видно: берём копию с сайта
+      // (128 px, webp, 5 КБ) вместо png с render по 80 КБ. Было 2 МБ на заход.
+      html+=`<img src="${icoCopy(id)}"
         alt="" loading="lazy" style="--s:${L.s}px;--o:${L.o};--d:${d}s;--t:-${i*2.3}s;
         --dx:${dx};--dy:${dy};--r1:${(i%2?-4:3)}deg;--r2:${(i%2?5:-6)}deg;left:${x}%;top:${y}%">`;
     }
@@ -8240,7 +8281,7 @@ window.goHome   = ()=> nav('');
   // язык не встроенный — сначала скачиваем его файлы, иначе мелькнёт русский
   if(EXT_LANGS.includes(UI)){
     const d = await loadJSON('i18n/'+UI+'.json');
-    if(d) Object.assign(EXT, d);
+    if(d){ Object.assign(EXT, d); TR_CACHE.clear(); }
   }
   await ensureNames(LANG); await ensureNames(lang2eff()); await ensureNames(UI);
   document.body.classList.toggle('pix', SKIN==='pix');
