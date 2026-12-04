@@ -8428,12 +8428,14 @@ function aiCardHTML(c, i){
 }
 function aiNoteHTML(text){
   // модель не всегда соблюдает формат: «Риск:» вытаскиваем откуда угодно, сплошной абзац режем на предложения
-  let t = String(text||'').replace(/\s*(Риск|Risk|Riesgo|Ryzyko|Risiko|Risque|Risco|Rischio)\s*:/g, '\n$1:');
-  let lines = t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  // жирный/курсив из markdown убираем целиком до разбивки, иначе «**Risk:**» рвётся на «**» и «Risk:**»
+  let t = String(text||'').replace(/\*\*|__/g,'').replace(/(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$|[.,;:!?)])/g,'$1')
+    .replace(/\s*(Риск|Risk|Riesgo|Ryzyko|Risiko|Risque|Risco|Rischio)\s*:/g, '\n$1:');
+  let lines = t.split(/\n+/).map(x=>x.trim()).filter(l=>/[\p{L}\p{N}]/u.test(l));
   if(lines.filter(l=>!/^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l)).length===1)
     lines = lines.flatMap(l => /^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l) ? [l] : l.split(/(?<=[.!?])\s+(?=\p{Lu})/u));
   const risk=[], pts=[];
-  for(let l of lines){ l=l.replace(/^[-*•]\s*|^\d+[.)]\s*/,'').replace(/\*\*(.+?)\*\*/g,'$1');
+  for(let l of lines){ l=l.replace(/^[-*•]\s*|^\d+[.)]\s*/,'');
     if(/^(риск|risk|riesgo|ryzyko|risiko|risque|risco|rischio)\s*:/i.test(l)) risk.push(l); else pts.push(l); }
   return `<div class="aiNote" translate="no">${pts.length?`<ul>${pts.map(p=>`<li><span>${aiEsc(p)}</span></li>`).join('')}</ul>`:''}${risk.map(r=>`<div class="risk">⚠️ ${aiEsc(r)}</div>`).join('')}</div>`;
 }
