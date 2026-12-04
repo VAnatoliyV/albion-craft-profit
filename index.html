@@ -3558,7 +3558,22 @@ function applyOwnPrices(d, live){
 // отдаёт цены через секунды после того, как кто-то из игроков открыл рынок.
 // Забираем только то, что поменялось с прошлого раза (since), поэтому опрос дешёвый.
 // Сервер недоступен — ничего не ломается, остаётся снимок.
-const LIVE_URL = 'https://129-80-180-213.sslip.io';
+// Из России прямой HTTPS к Oracle режется фильтром после ~20 КБ — там цены идут через
+// прокси Cloudflare (functions/live на albion-journal.pages.dev). Россию узнаём по часовому
+// поясу; ?proxy=1 / ?proxy=0 включает или выключает прокси вручную (запоминается).
+const LIVE_DIRECT = 'https://129-80-180-213.sslip.io';
+const LIVE_URL = (() => {
+  try{
+    const q = new URLSearchParams(location.search).get('proxy');
+    if(q==='0'){ localStorage.setItem('ajProxy','0'); return LIVE_DIRECT; }
+    if(q==='1') localStorage.setItem('ajProxy','1');
+    const saved = localStorage.getItem('ajProxy');
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+    const ru = /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Saratov|Ulyanovsk|Astrakhan|Kirov|Simferopol|Minsk)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr))$/.test(tz);
+    if(saved==='0' || (saved!=='1' && !ru)) return LIVE_DIRECT;
+    return /\.pages\.dev$/.test(location.hostname) ? location.origin + '/live' : 'https://albion-journal.pages.dev/live';
+  }catch(e){ return LIVE_DIRECT; }
+})();
 const LIVE_EVERY = 15000;
 let liveTimer = null;
 // Каждая полная загрузка снимка затирает цены, поэтому живые накладываем заново
