@@ -1079,6 +1079,12 @@ body.pix tbody tr:last-child td{background-image:none}
         <button data-v="off" onclick="setAnim('off')">Выкл</button>
       </div><div class="setnote" id="animNote" style="margin-top:6px"></div></div>
 
+    <div class="setrow" id="xmasRow" style="display:none"><div class="setlab">Новогоднее оформление<span class="help" title="Снег, гирлянда и шапка на зайце. Само выключится после 14 января.">?</span></div>
+      <div class="setopts" id="optXmas">
+        <button data-v="on" onclick="setXmas('on')">Вкл</button>
+        <button data-v="off" onclick="setXmas('off')">Выкл</button>
+      </div></div>
+
     <div class="setnote">Выбор запоминается в браузере. Настройки языка меняют только названия предметов, на расчёты и цифры они не влияют.</div>
   </div></div>
 <header id="appHeader" style="display:none">
@@ -2933,6 +2939,8 @@ function trParts(t){
   });
   return нашли ? out.join('') : null;
 }
+Object.assign(T_UI, {"Новогоднее оформление": ["New Year theme", "Ambiente de Año Nuevo"], "Снег, гирлянда и шапка на зайце. Само выключится после 14 января.": ["Snow, a garland and a hat on the hare. Turns itself off after January 14.", "Nieve, una guirnalda y un gorro para la liebre. Se apaga solo después del 14 de enero."], "🎄 С наступающим Новым годом!": ["🎄 Happy holidays and a happy New Year!", "🎄 ¡Felices fiestas y próspero Año Nuevo!"], "🎄 С Новым годом!": ["🎄 Happy New Year!", "🎄 ¡Feliz Año Nuevo!"]});
+Object.assign(T_UI, {"Следующее окно через ~{} мин.": ["Next window in ~{} min.", "Próxima ventana en ~{} min."]});
 Object.assign(T_UI, {"Лучше переждать или ехать с охраной.": ["Better wait it out or ride with an escort.", "Mejor esperar o ir con escolta."], "Хорошее время везти.": ["A good time to haul.", "Buen momento para transportar."], "Обычный риск, следи за миникартой.": ["Normal risk, keep an eye on the minimap.", "Riesgo normal, vigila el minimapa."], "Убито перевозчиков за час:": ["Haulers killed in the last hour:", "Transportistas muertos en la última hora:"], "обычно в этот час": ["usually at this hour", "lo habitual a esta hora"], "в среднем": ["on average", "de media"], "Перевозчик: бык, мамонт или мул с грузом. Наш сервер каждые две минуты забирает с киллборда Europe все новые убийства и сравнивает с обычным уровнем для этого часа.": ["A hauler is an ox, a mammoth or a mule with cargo. Every two minutes our server pulls all new kills from the Europe killboard and compares them with the usual level for this hour.", "Transportista: buey, mamut o mula con carga. Cada dos minutos nuestro servidor recoge todas las muertes nuevas del killboard de Europe y las compara con lo habitual para esta hora."], "Когда опаснее всего (по часам, твоё время)": ["When it's most dangerous (by hour, your time)", "Cuándo es más peligroso (por horas, tu hora)"], "Белый: сейчас · красный: бандиты": ["White: now · red: bandits", "Blanco: ahora · rojo: bandidos"], "Подробнее за сутки": ["Last 24 hours in detail", "Detalle de las últimas 24 h"], "⚔️ Бандиты": ["⚔️ Bandits", "⚔️ Bandidos"], "Bandit Assault: красные зоны вокруг Карлеона. Окна запуска показаны красным на графике выше, срабатывают примерно в {}% случаев. Точный запуск виден только в игре. Тихие часы: примерно с {} до {} UTC.": ["Bandit Assault: the red zones around Caerleon. Launch windows are red on the chart above and fire about {}% of the time. The exact start is visible only in game. Quiet hours: roughly {} to {} UTC.", "Bandit Assault: las zonas rojas alrededor de Caerleon. Las ventanas de inicio están en rojo en el gráfico de arriba y se activan en un {}% de los casos. El inicio exacto solo se ve en el juego. Horas tranquilas: aprox. de {} a {} UTC."], "Сейчас окно бандитов, шанс ~{}%.": ["A bandit window is on now, chance ~{}%.", "Ahora hay ventana de bandidos, probabilidad ~{}%."], "Сейчас окно бандитов, шанс от {} до {}%.": ["A bandit window is on now, chance {} to {}%.", "Ahora hay ventana de bandidos, probabilidad del {} al {}%."], "Сейчас бандитов нет.": ["No bandits right now.", "Ahora no hay bandidos."], "Следующее окно через ~{} ч {} мин.": ["Next window in ~{} h {} min.", "Próxima ventana en ~{} h {} min."], "Вечерний прайм-тайм: ганкеров больше всего.": ["Evening prime time: the most gankers.", "Hora punta de la tarde: más gankers que nunca."], "💀 Последние убийства": ["💀 Latest kills", "💀 Últimas muertes"], "Последние примерно {} убийств с киллборда Europe, это несколько минут. Киллборд не отдаёт зону убийства, поэтому это общий пульс сервера, а не только дороги в Карлеон. Кто что вёз, сайт угадывает по грузу. Видишь ошибку, присылай пример.": ["Roughly the last {} kills from the Europe killboard, a few minutes' worth. The killboard doesn't report the zone, so this is the server's overall pulse, not just the Caerleon roads. Who was hauling what is guessed from the cargo. See a mistake? Send us an example.", "Aproximadamente las últimas {} muertes del killboard de Europe, unos minutos. El killboard no da la zona, así que es el pulso general del servidor, no solo los caminos a Caerleon. Quién llevaba qué se adivina por la carga. ¿Ves un error? Envíanos un ejemplo."], "За ~{} мин · обновлено {}": ["Last ~{} min · updated {}", "Últimos ~{} min · actualizado {}"], "Сейчас тихо: по этому фильтру убийств нет.": ["Quiet right now: no kills for this filter.", "Ahora está tranquilo: no hay muertes con este filtro."]});
 Object.assign(T_UI, {"📊 Сколько убивают перевозчиков: сейчас и обычно": ["📊 How many haulers get killed: now and usually", "📊 Cuántos transportistas mueren: ahora y lo habitual"], "Наш сервер каждые две минуты забирает с киллборда Europe все новые убийства и копит историю. Перевозчик здесь: бык, мамонт или мул с грузом. Мулы новичков без груза посчитаны отдельно.": ["Our server pulls every new kill from the Europe killboard every two minutes and keeps the history. A hauler here means an ox, a mammoth or a mule with cargo. Newbie mules without cargo are counted separately.", "Nuestro servidor recoge cada dos minutos todas las muertes nuevas del killboard de Europa y guarda el historial. Aquí, transportista es un buey, un mamut o una mula con carga. Las mulas de novatos sin carga se cuentan aparte."], "Наш сервер давно не получал данных с киллборда, цифры ниже могут быть старыми.": ["Our server hasn’t received killboard data for a while, so the numbers below may be stale.", "Nuestro servidor lleva un rato sin recibir datos del killboard; las cifras de abajo pueden estar desfasadas."], "⚪ ПОКА НЕ С ЧЕМ СРАВНИТЬ": ["⚪ NOTHING TO COMPARE WITH YET", "⚪ AÚN NO HAY CON QUÉ COMPARAR"], "🔴 ОПАСНЕЕ ОБЫЧНОГО": ["🔴 MORE DANGEROUS THAN USUAL", "🔴 MÁS PELIGROSO DE LO HABITUAL"], "🟢 ТИШЕ ОБЫЧНОГО": ["🟢 QUIETER THAN USUAL", "🟢 MÁS TRANQUILO DE LO HABITUAL"], "🟡 КАК ОБЫЧНО": ["🟡 AS USUAL", "🟡 LO HABITUAL"], "перевозчиков убито за последний час:": ["haulers killed in the last hour:", "transportistas muertos en la última hora:"], "Обычно в этот час:": ["Usually at this hour:", "Lo habitual a esta hora:"], "В среднем за час:": ["Average per hour:", "Media por hora:"], "Убито перевозчиков в час, по часам суток (твоё время)": ["Haulers killed per hour, by hour of day (your time)", "Transportistas muertos por hora, según la hora del día (tu hora)"], "История копится с {} октября {}, график заполнится за сутки.": ["History is being collected since October {}, {}; the chart will fill in within a day.", "El historial se recoge desde el {} de octubre de {}; el gráfico se llenará en un día."], "{} · перевозчиков {} в час · всех убийств {} в час · дней в среднем {}": ["{} · haulers {} per hour · all kills {} per hour · days averaged {}", "{} · transportistas {} por hora · todas las muertes {} por hora · días promediados {}"], "{} · данных пока нет": ["{} · no data yet", "{} · aún no hay datos"], "Белый столбик: текущий час. Красные: вечерние окна Bandit Assault. Наведи на столбик, увидишь цифры.": ["White bar: the current hour. Red ones: the evening Bandit Assault windows. Hover a bar to see the numbers.", "Barra blanca: la hora actual. Rojas: las ventanas nocturnas de Bandit Assault. Pasa el ratón por una barra para ver las cifras."], "За последние {} ч убито перевозчиков:": ["Haulers killed in the last {} h:", "Transportistas muertos en las últimas {} h:"], ", мулов новичков без груза:": [", newbie mules without cargo:", ", mulas de novatos sin carga:"], "Сколько было ганкеров: соло": ["How many gankers: solo", "Cuántos gankers había: solo"], "· группой от {} до {}": ["· groups of {} to {}", "· en grupo de {} a {}"], "· группой от {}": ["· groups of {}+", "· en grupo de {} o más"], "Что везли: на чёрный рынок": ["What they carried: to the Black Market", "Qué llevaban: al Mercado Negro"], "· ресурсы и камни": ["· resources and stones", "· recursos y piedras"], "· собиратели": ["· gatherers", "· recolectores"], "· прочее": ["· other", "· otros"], "Чаще всего ганкают:": ["Most active gankers:", "Los que más gankean:"], "Наш сервер с историей убийств не ответил, ниже видны только последние минуты киллборда.": ["Our kill-history server didn’t respond; below are only the last minutes of the killboard.", "Nuestro servidor con el historial de muertes no respondió; abajo solo se ven los últimos minutos del killboard."], "💀 Последние убийства на транспорте (киллборд Europe, последние минуты)": ["💀 Latest kills on transport mounts (Europe killboard, last few minutes)", "💀 Últimas muertes en monturas de transporte (killboard de Europa, últimos minutos)"]});
 Object.assign(T_UI, {"Анализ последних {} килов сервера (охват ~{} мин), из них на транспортных маунтах: {}. Обновлено {}.": ["Analysis of the last {} server kills (covering ~{} min), of which on transport mounts: {}. Updated {}.", "Análisis de las últimas {} muertes del servidor (cobertura ~{} min), de ellas en monturas de transporte: {}. Actualizado {}."], "Показаны {} из {}.": ["Showing {} of {}.", "Mostrando {} de {}."]});
@@ -3044,6 +3052,7 @@ function paintSettings(){
     w.querySelectorAll('button[data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); };
   mark('optSkin', SKIN); mark('optLang', LANG); mark('optLang2', LANG2); mark('optUI', UI);
   mark('optAnim', ANIM); mark('optSrv', REGION);
+  mark('optXmas', ls('ajXmas','on')==='off'?'off':'on');
   const an=$('animNote');
   // две части отдельными узлами: так каждую находит словарь перевода
   if(an) an.innerHTML = ANIM!=='auto' ? '' : ANIM_ON ? '<span>Сейчас включены</span>'
@@ -6095,7 +6104,7 @@ function roadsHTML(){
   out+=`<div class="panel">
     <b>⚔️ Бандиты</b><span class="help" title="Bandit Assault: красные зоны вокруг Карлеона. Окна запуска показаны красным на графике выше, срабатывают примерно в 60% случаев. Точный запуск виден только в игре. Тихие часы: примерно с 07:00 до 11:00 UTC.">?</span><br>
     ${b.inWindow?`<span class="neg">Сейчас окно бандитов, шанс ${b.chanceNow}.</span>`:
-      `<span>Сейчас бандитов нет.</span> <span style="color:var(--muted)">Следующее окно через ~${Math.floor(b.mins/60)} ч ${b.mins%60} мин.</span>`}
+      `<span>Сейчас бандитов нет.</span> <span style="color:var(--muted)">${b.mins<60?`Следующее окно через ~${b.mins} мин.`:`Следующее окно через ~${Math.floor(b.mins/60)} ч ${b.mins%60} мин.`}</span>`}
     ${b.prime?'<br><span class="neg">Вечерний прайм-тайм: ганкеров больше всего.</span>':''}
   </div>`;
   }
@@ -8513,5 +8522,89 @@ async function aiRender(a, title, animate){
   </div>
   <div id="aiLog"><div class="aiMsg bot" id="aiHello"></div></div>
 </div>
+<style>
+/* Новогоднее оформление: только с 1 декабря по 14 января, выключается в настройках */
+#xSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.xLights{position:absolute;left:0;right:0;bottom:-6px;height:12px;pointer-events:none;z-index:3;
+  display:flex;justify-content:space-around;padding:0 2%}
+.xLights::before{content:'';position:absolute;left:0;right:0;top:2px;border-top:1px solid rgba(255,255,255,.12)}
+.xLights i{position:relative;width:6px;height:9px;border-radius:50% 50% 45% 45%;background:var(--c);
+  box-shadow:0 0 7px 1px var(--c);animation:xTw 2.6s ease-in-out var(--d) infinite}
+@keyframes xTw{0%,100%{opacity:1}50%{opacity:.3}}
+.xHat{position:absolute;pointer-events:none;z-index:4}
+.xGreet{display:inline-block;margin:6px auto 2px;padding:3px 12px;border-radius:999px;font-size:13px;
+  background:rgba(220,60,60,.12);border:1px solid rgba(220,60,60,.35);color:#f3d7a0}
+body.noanim .xLights i{animation:none}
+@media(prefers-reduced-motion:reduce){.xLights i{animation:none}}
+</style>
+<script>
+(()=>{
+  const d=new Date(), m=d.getMonth(), day=d.getDate();
+  const season = m===11 || (m===0 && day<=14);
+  if(!season) return;
+  const row=document.getElementById('xmasRow'); if(row) row.style.display='';
+  window.setXmas = v => { try{ localStorage.setItem('ajXmas', v); }catch(e){} location.reload(); };
+  let off='on'; try{ off=localStorage.getItem('ajXmas')||'on'; }catch(e){}
+  if(off==='off') return;
+  const anim = () => typeof ANIM_ON==='undefined' || ANIM_ON;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // гирлянда под шапкой раздела
+  const COLORS=['#ff5a5a','#ffd25a','#5ad1ff','#7dff8a','#ff8af0'];
+  function lights(host){
+    if(!host || host.querySelector('.xLights')) return;
+    if(getComputedStyle(host).position==='static') host.style.position='relative';
+    const w=document.createElement('div'); w.className='xLights'; w.setAttribute('aria-hidden','true');
+    const n=Math.max(10, Math.min(40, Math.round(innerWidth/45)));
+    for(let i=0;i<n;i++){ const b=document.createElement('i');
+      b.style.setProperty('--c', COLORS[i%COLORS.length]); b.style.setProperty('--d', (-(i*0.37)%2.6).toFixed(2)+'s'); w.appendChild(b); }
+    host.appendChild(w);
+  }
+  // шапка на зайце (логотип рисуется на canvas, поэтому кладём картинку поверх)
+  const HAT='<svg viewBox="0 0 40 34" width="100%" height="100%"><path d="M4 26 C8 12 18 2 30 6 C34 8 36 13 35 18 C31 12 25 12 21 16 C17 20 15 24 14 27 Z" fill="#d93a3a"/><path d="M4 26 C8 12 18 2 30 6 C28 8 22 9 17 15 C13 19 10 23 9 26 Z" fill="#b52a2a" opacity=".55"/><rect x="1" y="24" width="20" height="7" rx="3.5" fill="#f4f1ea"/><circle cx="35" cy="20" r="4" fill="#f4f1ea"/></svg>';
+  function hat(cv, k){
+    if(!cv || cv.dataset.xhat) return; cv.dataset.xhat=1;
+    const p=cv.parentElement; if(getComputedStyle(p).position==='static') p.style.position='relative';
+    const h=document.createElement('span'); h.className='xHat'; h.setAttribute('aria-hidden','true'); h.innerHTML=HAT; p.appendChild(h);
+    const place=()=>{ const w=cv.offsetWidth; if(!w) return;
+      h.style.width=(w*k.w)+'px'; h.style.height=(w*k.w*0.85)+'px';
+      h.style.left=(cv.offsetLeft+w*k.x)+'px'; h.style.top=(cv.offsetTop+cv.offsetHeight*k.y)+'px'; };
+    place(); addEventListener('resize', place); new ResizeObserver(place).observe(cv);
+  }
+  // поздравление на главной
+  function greet(){
+    const h1=document.querySelector('#heroTop h1'); if(!h1 || document.querySelector('.xGreet')) return;
+    const g=document.createElement('div'); g.className='xGreet';
+    g.textContent = m===11 ? '🎄 С наступающим Новым годом!' : '🎄 С Новым годом!';
+    h1.insertAdjacentElement('afterend', g);
+  }
+  // снег: лёгкий canvas, стоит на паузе в скрытой вкладке
+  function snow(){
+    if(still || !anim()) return;
+    const c=document.createElement('canvas'); c.id='xSnow'; c.setAttribute('aria-hidden','true'); document.body.appendChild(c);
+    const x=c.getContext('2d'); let W,H,dpr, F=[];
+    const size=()=>{ dpr=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight; c.width=W*dpr; c.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0);
+      const n=Math.round(Math.min(90, W/16)); while(F.length<n) F.push(mk(true)); F.length=n; };
+    const mk=init=>({x:Math.random()*W, y:init?Math.random()*H:-5, r:.7+Math.random()*1.9, v:.25+Math.random()*.7, p:Math.random()*6.28, a:.35+Math.random()*.45});
+    size(); addEventListener('resize', size);
+    let last=performance.now();
+    const tick=t=>{ const dt=Math.min(50,t-last)/16.7; last=t;
+      x.clearRect(0,0,W,H);
+      for(const f of F){ f.y+=f.v*dt; f.p+=.012*dt; f.x+=Math.sin(f.p)*.35*dt;
+        if(f.y>H+5){ Object.assign(f, mk(false)); }
+        x.globalAlpha=f.a; x.beginPath(); x.arc(f.x,f.y,f.r,0,6.283); x.fillStyle='#fff'; x.fill(); }
+      if(!document.hidden && anim()) requestAnimationFrame(tick); else x.clearRect(0,0,W,H);
+    };
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && anim()){ last=performance.now(); requestAnimationFrame(tick); } });
+    requestAnimationFrame(tick);
+  }
+  function go(){
+    lights(document.getElementById('appHeader'));
+    hat(document.getElementById('logoHome'), {w:.62, x:.12, y:-.16});
+    hat(document.getElementById('logoHdr'),  {w:.62, x:.12, y:-.16});
+    greet(); snow();
+  }
+  if(document.readyState==='loading') addEventListener('DOMContentLoaded', go); else go();
+})();
+</script>
 </body>
 </html>
