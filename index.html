@@ -6096,8 +6096,8 @@ function banditInfo(){
 function roadsHTML(){
   const r=S.roads;
   let out='<div style="max-width:900px">';
-  if(r.loaded && r.live) out+=roadsLiveHTML(r.live);
-  else if(r.loaded) out+='<div class="panel"><span class="neg">Наш сервер с историей убийств не ответил, ниже видны только последние минуты киллборда.</span></div>';
+  if(r.live) out+=roadsLiveHTML(r.live);
+  else if(r.loaded || r.err) out+='<div class="panel"><span class="neg">Наш сервер с историей убийств не ответил, ниже видны только последние минуты киллборда.</span></div>';
   // Bandit Assault: окна мы знаем только для Europe, на других серверах расписание своё
   if(REGION==='europe'){
   const b=banditInfo();
@@ -8599,7 +8599,6 @@ body.noanim .xLights i{animation:none}
   }
   function go(){
     lights(document.getElementById('appHeader'));
-    hat(document.getElementById('logoHome'), {w:.62, x:.12, y:-.16});
     hat(document.getElementById('logoHdr'),  {w:.62, x:.12, y:-.16});
     greet(); snow();
   }
