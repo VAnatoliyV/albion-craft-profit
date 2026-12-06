@@ -17,7 +17,7 @@ export async function onRequest({ request, params }) {
   const url = new URL(request.url);
   const path = [].concat(params.path || []).map(encodeURIComponent).join('/');
   const headers = new Headers();
-  for (const k of ['content-type', 'accept', 'x-admin-key', 'last-event-id']) {
+  for (const k of ['content-type', 'accept', 'x-admin-key', 'x-map-key', 'last-event-id']) {
     const v = request.headers.get(k); if (v) headers.set(k, v);
   }
   const ip = request.headers.get('cf-connecting-ip'); if (ip) headers.set('x-forwarded-for', ip);

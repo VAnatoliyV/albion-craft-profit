@@ -67,6 +67,14 @@
 <script>
 (function(){
   var h=location.hash||'';
+  // Ключ доступа к карте из ссылки-приглашения: тоже в localStorage и прочь из адреса.
+  if(h.indexOf('#map/access=')===0){
+    var a=h.slice(12);
+    try{ a=decodeURIComponent(a); }catch(e){}
+    try{ if(a) localStorage.setItem('acp_mapaccess', a); }catch(e){}
+    try{ history.replaceState(null,'',location.pathname+location.search+'#map'); }catch(e){}
+    return;
+  }
   if(h.indexOf('#map/key=')!==0) return;
   var k=h.slice(9);
   try{ k=decodeURIComponent(k); }catch(e){}
@@ -134,6 +142,35 @@ button.gold{background:linear-gradient(135deg,#a37b22,#d4a942);color:#181203;bor
   box-shadow:0 2px 12px rgba(238,188,78,.25);text-shadow:0 1px 0 rgba(255,255,255,.15)}
 button.gold:hover{background:linear-gradient(135deg,#b98c28,#e8bd4d);color:#181203;transform:translateY(-1px);
   box-shadow:0 4px 18px rgba(238,188,78,.4)}
+/* Карта по приглашениям (6.12.2026) */
+.mapGate{max-width:560px;margin:34px auto 26px;padding:30px 30px 24px;text-align:center;border-radius:18px;position:relative;
+  background:radial-gradient(120% 90% at 50% 0%, rgba(238,188,78,.10), rgba(21,25,36,0) 60%), var(--panel);
+  border:1px solid rgba(238,188,78,.35);box-shadow:0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04)}
+.mapGate .gIcon{width:70px;height:70px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:32px;
+  background:linear-gradient(145deg,#2a2f42,#171b27);border:1px solid rgba(238,188,78,.45);box-shadow:0 0 24px rgba(238,188,78,.18)}
+.mapGate h3{margin:0 0 8px;font-size:21px;color:var(--accent2)}
+.mapGate .gSub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 auto 18px;max-width:430px}
+.mapGate .gRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.mapGate .gRow input{min-width:250px;flex:1 1 250px;max-width:320px;font-family:ui-monospace,Menlo,monospace;padding:9px 12px;border-radius:10px}
+.mapGate .gErr{color:#ef5b4c;font-size:13px;margin-top:10px}
+.mapGate .gOr{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:22px 0 12px;text-transform:uppercase;letter-spacing:.06em}
+.mapGate .gOr:before,.mapGate .gOr:after{content:'';flex:1;height:1px;background:var(--border2)}
+.mapGate .gSup{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:600;
+  color:#e9ecff;background:#5865f2;border:1px solid #6d78f5;transition:transform .15s, box-shadow .15s}
+.mapGate .gSup:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(88,101,242,.35)}
+.mapGate .gWarn{margin-top:22px;padding:10px 12px;border-radius:10px;background:rgba(239,91,76,.07);border:1px solid rgba(239,91,76,.25);
+  color:var(--muted);font-size:12px;line-height:1.5;text-align:left}
+.keyBox{margin-top:12px;border-radius:14px;border:1px solid var(--border2);background:var(--panel)}
+.keyBox>summary{cursor:pointer;padding:12px 16px;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.keyBox>summary::-webkit-details-marker{display:none}
+.keyBox>summary .kBadge{margin-left:auto;font-size:12px;color:var(--muted);padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--border2)}
+.keyBox .kBody{padding:0 16px 14px}
+.keyBox .kNew{margin:10px 0;padding:12px;border-radius:10px;background:rgba(79,185,133,.08);border:1px solid rgba(79,185,133,.3);font-size:13px}
+.keyBox .kNew code{word-break:break-all}
+.keyBox table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.keyBox th{color:var(--muted);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border2)}
+.keyBox td{padding:7px 8px;border-bottom:1px solid var(--border)}
+.keyBox td code{font-size:12px}
 button.gold.active{outline:2px solid var(--accent2);outline-offset:1px}
 .tabs{display:flex;gap:10px;margin-left:auto;align-items:center}
 
@@ -2551,6 +2588,7 @@ for(const [k,v] of Object.entries({
 Object.assign(T_UI, {"Общие настройки": ["General settings", "Ajustes generales"]});
 Object.assign(T_UI, {"Хочешь добавлять дороги на карту?": ["Want to add roads to the map?", "¿Quieres añadir caminos al mapa?"], "Скачай Albion Journal, наведись в игре на портал дорог и нажми кнопку карточки зоны. Связь сразу появится здесь у всех.": ["Download Albion Journal, hover over a road portal in the game and press the zone card button. The link shows up here for everyone right away.", "Descarga Albion Journal, pasa el cursor sobre un portal de los caminos en el juego y pulsa el botón de la tarjeta de zona. La conexión aparecerá aquí al instante para todos."], "Скачать приложение": ["Download the app", "Descargar la app"]});
 Object.assign(T_UI, {"🗺 Карта Авалона": ["🗺 Avalon map", "🗺 Mapa de Avalon"], "Авалон": ["Avalon", "Avalon"], "Общая живая карта Дорог Авалона: связи присылают игроки из Albion Journal, у каждой — сколько осталось до закрытия. Поиск пути между зонами.": ["A shared live map of the Roads of Avalon: links are sent in by players using Albion Journal, each with the time left until it closes. Pathfinding between zones.", "Mapa común en vivo de los Caminos de Avalon: los enlaces los envían jugadores con Albion Journal, cada uno con el tiempo que queda hasta que se cierre. Búsqueda de ruta entre zonas."], "Живая карта Дорог Авалона и поиск пути.": ["Live map of the Roads of Avalon and pathfinding.", "Mapa en vivo de los Caminos de Avalon y búsqueda de ruta."], "Живая карта Дорог Авалона от игроков с Albion Journal: таймеры порталов и путь между зонами.": ["A live map of the Roads of Avalon from players using Albion Journal: portal timers and a path between zones.", "Mapa en vivo de los Caminos de Avalon hecha por jugadores con Albion Journal: temporizadores de portales y ruta entre zonas."], "Найти зону": ["Find a zone", "Buscar zona"], "название": ["name", "nombre"], "Откуда": ["From", "Desde"], "Куда": ["To", "Hasta"], "Только подтверждённые": ["Confirmed only", "Solo confirmadas"], "Подсказка при наведении": ["Hover info", "Info al pasar el ratón"], "Скоро закроются": ["Closing soon", "Se cerrarán pronto"], "Ничего не закрывается в ближайший час.": ["Nothing closes within the next hour.", "No se cierra nada en la próxima hora."], "Карта сейчас недоступна": ["The map is unavailable right now", "El mapa no está disponible ahora"], "Сервер не отвечает. Попробуем ещё раз через полминуты.": ["The server isn't responding. We'll try again in half a minute.", "El servidor no responde. Lo intentaremos de nuevo en medio minuto."], "Пока ни одной связи": ["No links yet", "Aún no hay ningún enlace"], "Связи присылают игроки из Albion Journal: наведись в игре на портал дорог и нажми кнопку карточки зоны.": ["Links are sent in by Albion Journal players: point at a roads portal in the game and press the button on the zone card.", "Los enlaces los envían jugadores de Albion Journal: apunta en el juego a un portal de los caminos y pulsa el botón de la ficha de zona."], "Путь:": ["Path:", "Ruta:"], "(перех.: {})": ["({} jumps)", "({} saltos)"], "Пути нет": ["No path", "No hay ruta"], "связей: {} · пунктир — не проверена": ["links: {} · dashed means not verified", "enlaces: {} · la línea discontinua significa sin verificar"], "синяя": ["blue", "azul"], "жёлтая": ["yellow", "amarilla"], "красная": ["red", "roja"], "чёрная": ["black", "negra"], "дорога": ["road", "camino"], "подземелье": ["dungeon", "mazmorra"], "остров": ["island", "isla"], "другое": ["other", "otro"], "волокно": ["fiber", "fibra"], "шкуры": ["hide", "pieles"], "руда": ["ore", "mineral"], "дерево": ["wood", "madera"], "камень": ["stone", "piedra"], "малый": ["small", "pequeño"], "малый элитный": ["small elite", "pequeño de élite"], "средний ветеранский": ["medium veteran", "mediano de veterano"], "средний элитный": ["medium elite", "mediano de élite"], "одиночное": ["solo", "en solitario"], "групповое": ["group", "de grupo"], "рейдовое": ["raid", "de incursión"], "удалить": ["delete", "eliminar"], "забанить автора": ["ban the author", "vetar al autor"], "закрыт": ["closed", "cerrado"], "{} ч {} м": ["{}h {}m", "{} h {} min"], "{} м": ["{}m", "{} min"], "<{} м": ["<{}m", "<{} min"], "Удалить эту связь с карты?": ["Remove this link from the map?", "¿Eliminar este enlace del mapa?"], "Забанить автора этой связи? Все связи, где он единственный автор, пропадут с карты.": ["Ban the author of this link? Every link where they are the only author will disappear from the map.", "¿Vetar al autor de este enlace? Todos los enlaces en los que sea el único autor desaparecerán del mapa."], "Готово.": ["Done.", "Hecho."], "Связь уже пропала с карты.": ["The link is already gone from the map.", "El enlace ya no está en el mapa."], "Ключ админа не подошёл, админ-режим выключен.": ["The admin key didn't work, admin mode is off.", "La clave de administrador no ha funcionado, el modo de administrador está desactivado."], "Сервер не ответил, попробуй ещё раз.": ["The server didn't respond, try again.", "El servidor no respondió, inténtalo de nuevo."], "ресурсы": ["resources", "recursos"], "лагеря": ["camps", "campamentos"], "данжи": ["dungeons", "mazmorras"], "основной ресурс биома": ["the biome's main resource", "recurso principal del bioma"], "есть выход в город туманов": ["exit to the Mists city", "salida a la ciudad de las Nieblas"], "качество {}": ["quality {}", "calidad {}"], "портал на {}": ["portal for {}", "portal para {}"], "дорога убежищ": ["hideout road", "camino de refugios"], "глубокая дорога убежищ": ["deep hideout road", "camino de refugios profundo"], "глубокая дорога": ["deep road", "camino profundo"], "глубокая рейдовая дорога": ["deep raid road", "camino profundo de incursión"], "королевская дорога": ["royal road", "camino real"], "королевская красная дорога": ["royal red road", "camino real rojo"], "соло малый": ["small solo", "solo pequeño"], "соло большой": ["big solo", "solo grande"], "групповой": ["group", "grupal"], "рейдовый малый": ["small raid", "incursión pequeña"], "рейдовый большой": ["big raid", "incursión grande"]});   // Карта Авалона
+Object.assign(T_UI, {"🔒 Карта по приглашениям": ["🔒 Invite-only map", "🔒 Mapa solo por invitación"], "Карта Авалона открывается только по ключу доступа. Ключ выдаёт разработчик, на человека или на гильдию.": ["The Avalon map opens only with an access key. The developer issues keys to a person or to a guild.", "El mapa de Avalon solo se abre con una clave de acceso. El desarrollador da las claves a una persona o a un gremio."], "Открыть карту": ["Open the map", "Abrir el mapa"], "Хочешь получить ключ — пиши в поддержку:": ["Want a key? Write to support:", "¿Quieres una clave? Escribe al soporte:"], "💬 Поддержка в Discord": ["💬 Support on Discord", "💬 Soporte en Discord"], "⚠ Связи на карту автоматически отправляет приложение Albion Journal. Правила Albion Online запрещают программы, которые сами собирают зоны и связи Дорог Авалона, за это могут заблокировать аккаунт. Пользуясь картой и приложением, ты принимаешь этот риск.": ["⚠ Links are sent to the map automatically by the Albion Journal app. Albion Online's rules forbid programs that collect Roads of Avalon zones and links on their own, and an account can be banned for it. By using the map and the app you accept this risk.", "⚠ La app Albion Journal envía los enlaces al mapa de forma automática. Las reglas de Albion Online prohíben los programas que recopilan solos las zonas y enlaces de los Caminos de Avalon, y pueden bloquear la cuenta por ello. Al usar el mapa y la app aceptas este riesgo."], "Ключ не подошёл или его отозвали. Попроси новый у разработчика.": ["The key didn't work or was revoked. Ask the developer for a new one.", "La clave no ha funcionado o fue revocada. Pide una nueva al desarrollador."], "Отозвать этот ключ? Человек с ним больше не сможет открыть карту.": ["Revoke this key? Whoever has it won't be able to open the map anymore.", "¿Revocar esta clave? Quien la tenga ya no podrá abrir el mapa."], "Карта по приглашениям": ["Invite-only map", "Mapa solo por invitación"], "Живая карта Дорог Авалона открывается по ключу доступа. Ключ выдаёт разработчик, на человека или на гильдию, а у кого он уже есть, может пригласить друга.": ["The live map of the Roads of Avalon opens with an access key. The developer issues keys to a person or a guild, and anyone who already has one can invite a friend.", "El mapa en vivo de los Caminos de Avalon se abre con una clave de acceso. El desarrollador da claves a una persona o a un gremio, y quien ya tiene una puede invitar a un amigo."], "нет ключа?": ["no key?", "¿sin clave?"], "Хочешь получить ключ — пиши в поддержку": ["Want a key? Write to support", "¿Quieres una clave? Escribe al soporte"], "🤝 Пригласить друга": ["🤝 Invite a friend", "🤝 Invitar a un amigo"], "создай ему свой ключ": ["make them their own key", "créale su propia clave"], "Создать приглашение": ["Create invite", "Crear invitación"], "Друг получит свой личный ключ. Если твой ключ отзовут, отзовутся и ключи тех, кого ты пригласил.": ["Your friend gets a personal key. If your key is revoked, the keys of the people you invited are revoked too.", "Tu amigo recibe su clave personal. Si revocan tu clave, también se revocan las de las personas que invitaste."], "Кого пригласил": ["Invited", "Invitado"], "Когда": ["When", "Cuándo"], "Последний вход": ["Last visit", "Última visita"], "Впиши ник друга.": ["Enter your friend's nickname.", "Escribe el apodo de tu amigo."], "Приглашения закончились. Если нужно больше, напиши в поддержку.": ["You're out of invites. If you need more, write to support.", "Se acabaron las invitaciones. Si necesitas más, escribe al soporte."], "Отозвать приглашение? Друг больше не сможет открыть карту.": ["Revoke the invite? Your friend won't be able to open the map anymore.", "¿Revocar la invitación? Tu amigo ya no podrá abrir el mapa."], "копировать ссылку": ["copy link", "copiar enlace"], "отозвать": ["revoke", "revocar"], "отозван": ["revoked", "revocada"]});   // ключи доступа к карте
 Object.assign(T_UI, {"💡 Здесь лучше выключить «Золотую середину»: она прячет свежие строки без истории, а во флипе выгодные окна как раз такие. И перед покупкой сверь обе цены со сборщиком цен в игре: наценка держится считанные минуты.": ["💡 Better turn off Sweet spot here: it hides fresh rows with no history, and that is exactly what good flips look like. Before buying, check both prices in game with the data client running: the margin lasts only minutes.", "💡 Aquí conviene desactivar Punto justo: oculta las filas recientes sin historial, y los buenos flips son justo así. Antes de comprar, comprueba ambos precios en el juego con el recolector de datos: el margen dura solo minutos."]});
 Object.assign(T_UI, {
   "🖤 Флиппинг → ЧР": ["🖤 Flipping → BM", "🖤 Reventa → MN"],
@@ -7238,14 +7276,23 @@ function backBtnHTML(){
 const MAP={links:new Map(), since:0, pos:new Map(), dims:new Map(), zones:null, here:'', sel:null, hover:null,
   touched:false, fit:false, tip:true, edges:[], deg:new Map(), alpha:0, held:null, raf:null, fitLive:true,
   from:'', to:'', onlyConf:false, q:'', timer:null, down:false, err:'', key:'',
-  shape:'', view:{x:0,y:0,k:1}, seq:0, busy:false, fail:0, pause:0, admMsg:''};
+  shape:'', view:{x:0,y:0,k:1}, seq:0, busy:false, fail:0, pause:0, admMsg:'',
+  access:'', locked:false, gateMsg:'', keys:null, keysMsg:'', newKey:null,
+  mine:null, mineLeft:0, mineMsg:'', mineNew:null};
 try{ MAP.key=localStorage.getItem('acp_mapkey')||''; }catch(e){}
+// С 6.12.2026 карта по приглашениям: ключ доступа выдаёт разработчик (на человека или гильдию).
+try{ MAP.access=localStorage.getItem('acp_mapaccess')||''; }catch(e){}
 try{ MAP.tip=localStorage.getItem('acp_maptip')!=='0'; }catch(e){}
 const mapEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 function mapRoute(id){
   if(id.startsWith('here=')) mapSetHere(decodeURIComponent(id.slice(5)));
   // Прямую загрузку с #map/key=… разбирает скрипт в <head> ещё до счётчика.
   // Сюда ключ доходит только при переходе внутри открытой вкладки.
+  if(id.startsWith('access=')){
+    let k=id.slice(7); try{ k=decodeURIComponent(k); }catch(e){}
+    mapUseAccess(k);
+    history.replaceState(null,'','#map');
+  }
   if(id.startsWith('key=')){
     let k=id.slice(4); try{ k=decodeURIComponent(k); }catch(e){}
     MAP.key=k;
@@ -7268,6 +7315,15 @@ async function mapLoadZones(){
 // вкладке не ходим, после неудач ждём всё дольше (до 10 минут). Номер запроса
 // отсекает опоздавшие ответы: иначе старый ответ откатил бы since назад.
 // force — сразу, мимо паузы и идущего запроса (после действия админа).
+const MAP_LOCKED={};   // «нужен ключ доступа» — не ошибка сервера
+function mapUseAccess(k){
+  k=String(k||'').trim();
+  if(!k) return;
+  MAP.access=k; try{ localStorage.setItem('acp_mapaccess', k); }catch(e){}
+  MAP.locked=false; MAP.gateMsg=''; MAP.pause=0; MAP.since=0; MAP.fail=0;
+  mapPoll(true);
+}
+window.mapEnterAccess=()=>{ const i=$('mapAccessIn'); if(i) mapUseAccess(i.value); };
 async function mapPoll(force){
   if(document.hidden && !force) return;
   const was=MAP.err, size=MAP.links.size;
@@ -7278,8 +7334,19 @@ async function mapPoll(force){
     try{
       await mapLoadZones();
       const ctl=new AbortController(); kill=setTimeout(()=>ctl.abort(), 5000);
-      const r=await fetch(LIVE_URL+'/roads.json?since='+MAP.since+(REGION!=='europe'?'&server='+REGION:''), {cache:'no-store', signal:ctl.signal});
+      const mk=MAP.access||MAP.key;
+      const r=await fetch(LIVE_URL+'/roads.json?since='+MAP.since+(REGION!=='europe'?'&server='+REGION:''),
+        {cache:'no-store', signal:ctl.signal, headers: mk ? {'X-Map-Key':mk} : {}});
+      if(r.status===401){
+        // Нет ключа или его отозвали: карту не показываем и не дёргаем сервер, пока не введут ключ.
+        if(seq===MAP.seq){
+          if(MAP.access && !MAP.locked) MAP.gateMsg='Ключ не подошёл или его отозвали. Попроси новый у разработчика.';
+          MAP.locked=true; MAP.links=new Map(); MAP.since=0; MAP.err=''; MAP.pause=Infinity; changed=true;
+        }
+        throw MAP_LOCKED;
+      }
       if(!r.ok) throw new Error(r.status);
+      MAP.locked=false; MAP.gateMsg='';
       const d=await r.json();
       if(seq===MAP.seq){
         changed = !!(d.full || (d.links&&d.links.length) || (d.gone&&d.gone.length));
@@ -7287,7 +7354,7 @@ async function mapPoll(force){
         mapRelayout();
       }
     }catch(e){
-      if(seq===MAP.seq){
+      if(e!==MAP_LOCKED && seq===MAP.seq){
         MAP.fail++; MAP.pause=Date.now()+AvalonCore.backoff(MAP.fail);
         MAP.err='Карта сейчас недоступна: сервер не отвечает. Попробуем ещё раз через полминуты.';
       }
@@ -7397,7 +7464,124 @@ function mapSoonHTML(){
     `<div class="fresh">${mapEsc(mapName(l.a))} ↔ ${mapEsc(mapName(l.b))} · ${tr(AvalonCore.left(l.closesAt, now))}</div>`).join('')
     || '<div class="fresh">Ничего не закрывается в ближайший час.</div>';
 }
+function mapGateHTML(){
+  return `<div class="panel"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b>🗺 Карта Авалона</b>${backBtnHTML()}</div>
+  <div class="mapGate">
+    <div class="gIcon">🗝</div>
+    <h3>Карта по приглашениям</h3>
+    <div class="gSub">Живая карта Дорог Авалона открывается по ключу доступа. Ключ выдаёт разработчик, на человека или на гильдию, а у кого он уже есть, может пригласить друга.</div>
+    <div class="gRow">
+      <input type="text" id="mapAccessIn" placeholder="ava-…" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')mapEnterAccess()">
+      <button class="gold" onclick="mapEnterAccess()">Открыть карту</button>
+    </div>
+    ${MAP.gateMsg?`<div class="gErr">${mapEsc(MAP.gateMsg)}</div>`:''}
+    <div class="gOr">нет ключа?</div>
+    <div class="fresh" style="margin-bottom:10px">Хочешь получить ключ — пиши в поддержку</div>
+    <a class="gSup" href="https://discord.gg/5pV9ZqZMve" target="_blank" rel="noopener" onclick="try{if(window.umami)umami.track('map-key-request')}catch(e){}">💬 Поддержка в Discord</a>
+    <div class="gWarn">⚠ Связи на карту автоматически отправляет приложение Albion Journal. Правила Albion Online запрещают программы, которые сами собирают зоны и связи Дорог Авалона, за это могут заблокировать аккаунт. Пользуясь картой и приложением, ты принимаешь этот риск.</div>
+  </div></div>`;
+}
+const mapInviteURL=k=>location.origin+location.pathname+'#map/access='+encodeURIComponent(k);
+const mapWhen=t=>t?new Date(t*1000).toLocaleString():'—';
+// Блок «новый ключ»: сам ключ и ссылка-приглашение с кнопкой «копировать».
+function mapNewKeyHTML(k){
+  if(!k) return '';
+  const u=mapInviteURL(k.key);
+  return `<div class="kNew">✅ Приглашение для «${mapEsc(k.name)}» готово. Отправь ему эту ссылку, по ней карта откроется сразу:<br>
+    <code>${mapEsc(u)}</code><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="gold" data-u="${mapEsc(u)}" onclick="try{navigator.clipboard.writeText(this.dataset.u);this.textContent='✓ скопировано'}catch(e){}">копировать ссылку</button>
+    <span class="fresh" style="align-self:center">или ключ: <code>${mapEsc(k.key)}</code></span></div></div>`;
+}
+// Твоя панель: все ключи, кто кого пригласил, выдача и отзыв.
+function mapKeysHTML(){
+  if(!MAP.key) return '';
+  const byName=new Map((MAP.keys||[]).map(k=>[k.key,k.name]));
+  const active=(MAP.keys||[]).filter(k=>!k.revoked).length;
+  const rows=(MAP.keys||[]).map(k=>`<tr${k.revoked?' style="opacity:.45"':''}><td>${mapEsc(k.name)}</td><td>${k.kind==='guild'?'гильдия':'человек'}</td>
+    <td>${k.by?mapEsc(byName.get(k.by)||'?'):'ты'}</td><td><code>${mapEsc(k.key)}</code></td><td>${mapWhen(k.created)}</td><td>${mapWhen(k.seen)}</td>
+    <td>${k.revoked?'отозван':`<button class="mini" data-k="${mapEsc(k.key)}" onclick="mapKeyAdmin('revokekey',this.dataset.k)">отозвать</button>`}</td></tr>`).join('');
+  return `<details class="keyBox"${MAP.keys?' open':''} ontoggle="if(this.open&&!MAP.keys)mapKeyAdmin('keys')">
+    <summary><b>🔑 Ключи доступа к карте</b><span class="fresh">видно только админу</span>${MAP.keys?`<span class="kBadge">действуют: ${active}</span>`:''}</summary>
+    <div class="kBody">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px;align-items:center">
+      <input type="text" id="mapKeyName" placeholder="ник или гильдия" maxlength="60">
+      <select id="mapKeyKind"><option value="person">человек</option><option value="guild">гильдия</option></select>
+      <button class="gold" onclick="mapKeyAdmin('newkey')">Выдать ключ</button>
+    </div>
+    <div class="fresh">Отзыв ключа отзывает и всех, кого его владелец пригласил. Человек может пригласить 5 друзей, гильдия 20.</div>
+    ${mapNewKeyHTML(MAP.newKey)}${MAP.keysMsg?`<div class="fresh">${mapEsc(MAP.keysMsg)}</div>`:''}
+    ${rows?`<div style="overflow-x:auto"><table><tr><th>Кому</th><th>Тип</th><th>Пригласил</th><th>Ключ</th><th>Выдан</th><th>Последний вход</th><th></th></tr>${rows}</table></div>`:''}
+    </div></details>`;
+}
+// Для тех, у кого есть ключ: пригласить друга и видеть своих приглашённых.
+function mapInvitesHTML(){
+  if(!MAP.access || MAP.locked) return '';
+  const rows=(MAP.mine||[]).map(k=>`<tr${k.revoked?' style="opacity:.45"':''}><td>${mapEsc(k.name)}</td><td>${mapWhen(k.created)}</td><td>${mapWhen(k.seen)}</td>
+    <td>${k.revoked?'отозван':`<button class="mini" data-k="${mapEsc(k.key)}" onclick="mapInvite('revoke',this.dataset.k)">отозвать</button>`}</td></tr>`).join('');
+  const left=MAP.mine?`<span class="kBadge">осталось приглашений: ${MAP.mineLeft}</span>`:'';
+  return `<details class="keyBox"${MAP.mine?' open':''} ontoggle="if(this.open&&!MAP.mine)mapInvite('mine')">
+    <summary><b>🤝 Пригласить друга</b><span class="fresh">создай ему свой ключ</span>${left}</summary>
+    <div class="kBody">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px;align-items:center">
+      <input type="text" id="mapInvName" placeholder="ник друга" maxlength="60" onkeydown="if(event.key==='Enter')mapInvite('new')">
+      <button class="gold" onclick="mapInvite('new')"${MAP.mine&&MAP.mineLeft<=0?' disabled':''}>Создать приглашение</button>
+    </div>
+    <div class="fresh">Друг получит свой личный ключ. Если твой ключ отзовут, отзовутся и ключи тех, кого ты пригласил.</div>
+    ${mapNewKeyHTML(MAP.mineNew)}${MAP.mineMsg?`<div class="fresh">${mapEsc(MAP.mineMsg)}</div>`:''}
+    ${rows?`<table><tr><th>Кого пригласил</th><th>Когда</th><th>Последний вход</th><th></th></tr>${rows}</table>`:''}
+    </div></details>`;
+}
+window.mapInvite=async (action, target)=>{
+  const body={key:MAP.access, action};
+  if(action==='new'){
+    body.name=(($('mapInvName')||{}).value||'').trim();
+    if(!body.name){ MAP.mineMsg='Впиши ник друга.'; if(S.tab==='map') render(); return; }
+  }
+  if(action==='revoke'){
+    if(!confirm(tr('Отозвать приглашение? Друг больше не сможет открыть карту.'))) return;
+    body.target=target;
+  }
+  try{
+    const ctl=new AbortController(), kill=setTimeout(()=>ctl.abort(), 10000);
+    const r=await fetch(LIVE_URL+'/roads/invite',{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body), signal:ctl.signal});
+    clearTimeout(kill);
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401){ MAP.mineMsg=''; MAP.mine=null; MAP.since=0; MAP.pause=0; return mapPoll(true); }
+    if(r.status===429) MAP.mineMsg='Приглашения закончились. Если нужно больше, напиши в поддержку.';
+    else if(!r.ok) MAP.mineMsg = j.why==='name' ? 'Ник: от 1 до 60 символов.' : 'Сервер не ответил, попробуй ещё раз.';
+    else if(action==='mine'){ MAP.mine=(j.keys||[]).sort((a,b)=>b.created-a.created); MAP.mineLeft=j.left||0; MAP.mineMsg=''; }
+    else { if(action==='new') MAP.mineNew=j.key; MAP.mineMsg=''; return window.mapInvite('mine'); }
+  }catch(e){ MAP.mineMsg='Сервер не ответил, попробуй ещё раз.'; }
+  if(S.tab==='map') render();
+};
+window.mapKeyAdmin=async (action, target)=>{
+  const body={key:MAP.key, action};
+  if(action==='newkey'){
+    body.name=($('mapKeyName')||{}).value||''; body.kind=($('mapKeyKind')||{}).value||'person';
+    if(!body.name.trim()){ MAP.keysMsg='Впиши ник или название гильдии.'; render(); return; }
+  }
+  if(action==='revokekey'){
+    if(!confirm(tr('Отозвать этот ключ? Человек с ним больше не сможет открыть карту.'))) return;
+    body.target=target;
+  }
+  try{
+    const ctl=new AbortController(), kill=setTimeout(()=>ctl.abort(), 10000);
+    const r=await fetch(LIVE_URL+'/roads/admin',{method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body), signal:ctl.signal});
+    clearTimeout(kill);
+    const j=await r.json().catch(()=>({}));
+    if(r.status===403){ MAP.key=''; try{ localStorage.removeItem('acp_mapkey'); }catch(e){} MAP.keysMsg='Ключ админа не подошёл, админ-режим выключен.'; }
+    else if(!r.ok) MAP.keysMsg = j.why==='name' ? 'Имя: от 1 до 60 символов.' : 'Сервер не ответил, попробуй ещё раз.';
+    else if(action==='keys'){ MAP.keys=(j.keys||[]).sort((a,b)=>b.created-a.created); MAP.keysMsg=''; }
+    else {
+      if(action==='newkey') MAP.newKey=j.key;
+      MAP.keysMsg='Готово.';
+      return window.mapKeyAdmin('keys');
+    }
+  }catch(e){ MAP.keysMsg='Сервер не ответил, попробуй ещё раз.'; }
+  if(S.tab==='map') render();
+};
 function mapHTML(){
+  if(MAP.locked) return mapGateHTML();
   const now=Date.now()/1000, ls=[...MAP.links.values()].filter(l=>!MAP.onlyConf||l.confirmed);
   const p = MAP.from&&MAP.to ? AvalonCore.path(ls, MAP.from, MAP.to, MAP.onlyConf) : null;
   const opts=[...new Set(ls.flatMap(l=>[l.a,l.b]))].sort((a,b)=>mapName(a).localeCompare(mapName(b)))
@@ -7417,7 +7601,7 @@ function mapHTML(){
     <div class="fresh" id="mapInfo">${p ? '<span>Путь:</span> '+p.map(c=>mapEsc(mapName(c))).join(' → ')+' <span>(перех.: '+(p.length-1)+')</span>' : (MAP.from&&MAP.to?'<span>Пути нет</span>':'')}</div>
     <div id="mapCard"></div>`;
   return `<div class="panel"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <b>🗺 Карта Авалона</b>${backBtnHTML()}<span class="fresh">связей: ${MAP.links.size} · пунктир — не проверена</span>${MAP.err&&MAP.links.size?'<span class="fresh" id="mapDown">Карта сейчас недоступна</span>':''}<span class="naLink" style="display:flex;gap:6px;align-items:center">Карта сервера: ${mapSrvPick()}</span></div><div class="mapShare">📤 <b>Хочешь добавлять дороги на карту?</b><span>Скачай Albion Journal, наведись в игре на портал дорог и нажми кнопку карточки зоны. Связь сразу появится здесь у всех.</span><a href="app/" onclick="try{if(window.umami)umami.track('download-app-map')}catch(e){}">Скачать приложение</a></div>${ctls}${main}</div>`;
+    <b>🗺 Карта Авалона</b>${backBtnHTML()}<span class="fresh">связей: ${MAP.links.size} · пунктир — не проверена</span>${MAP.err&&MAP.links.size?'<span class="fresh" id="mapDown">Карта сейчас недоступна</span>':''}<span class="naLink" style="display:flex;gap:6px;align-items:center">Карта сервера: ${mapSrvPick()}</span></div><div class="mapShare">📤 <b>Хочешь добавлять дороги на карту?</b><span>Скачай Albion Journal, наведись в игре на портал дорог и нажми кнопку карточки зоны. Связь сразу появится здесь у всех.</span><a href="app/" onclick="try{if(window.umami)umami.track('download-app-map')}catch(e){}">Скачать приложение</a></div>${ctls}${main}</div>${mapInvitesHTML()}${mapKeysHTML()}`;
 }
 // Цвет дороги по оставшемуся времени: долго — спокойный, скоро — тревожный.
 function mapTimeColor(sec){ return sec<3600 ? '#ef5b4c' : sec<6*3600 ? '#e8b339' : '#4fb985'; }
