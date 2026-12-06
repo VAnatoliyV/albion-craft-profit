@@ -7348,7 +7348,7 @@ async function mapPoll(force){
         if(seq===MAP.seq){
           if(MAP.access && !MAP.locked) MAP.gateMsg='Ключ не подошёл или его отозвали. Попроси новый у разработчика.';
           else if(MAP.key && !MAP.access){
-            MAP.gateMsg='Ключ админа не подошёл.';
+            MAP.gateMsg='Ключ не подошёл или его отозвали. Попроси новый у разработчика.';
             MAP.key=''; try{ localStorage.removeItem('acp_mapkey'); }catch(e){}
           }
           MAP.locked=true; MAP.links=new Map(); MAP.since=0; MAP.err=''; MAP.pause=Infinity; changed=true;
