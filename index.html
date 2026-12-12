@@ -8738,6 +8738,7 @@ body.noanim .xLights i{animation:none}
 @media(prefers-reduced-motion:reduce){.xLights i{animation:none}}
 /* снежные шапки на заголовке, кнопках и карточках разделов */
 .xLet{position:relative}
+.xSnowCap{position:absolute;pointer-events:none;z-index:2}
 .xCap{position:absolute;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 .xCap svg{display:block;width:100%;height:100%}
 </style>
@@ -8816,28 +8817,62 @@ body.noanim .xLights i{animation:none}
     d+=' L0 '+base+' Z';
     return '<svg viewBox="0 0 100 20" preserveAspectRatio="none"><defs><linearGradient id="xcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef4fb"/><stop offset="1" stop-color="#c9d8ea"/></linearGradient></defs><path d="'+d+'" fill="url(#xcg)"/></svg>';
   }
-  // снег лежит на верхушках высоких букв: каждую выбранную букву оборачиваем и ставим шапку
-  // ровно на её контур (высоту глифа меряем через canvas тем же шрифтом)
-  function capLetters(el, picks){
-    if(!el || el.dataset.xcaps) return; el.dataset.xcaps=1;
+  // снег на буквах заголовка. Каждая буква рисуется во внутренний canvas тем же шрифтом,
+  // по пикселям находим её верхний контур и кладём снег ровно на него: на плоском толще,
+  // на крутом скате тоньше, на отвесной стенке снега нет.
+  function snowLetters(el){
+    if(!el || el.dataset.xsnow) return; el.dataset.xsnow=1;
     const walk=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), texts=[]; let n; while((n=walk.nextNode())) texts.push(n);
-    let k=0; const want=new Set(picks), made=[];
-    for(const t of texts){ const str=t.textContent, frag=document.createDocumentFragment(); let buf='';
-      for(const ch of str){ if(/\S/.test(ch) && want.has(k)){ if(buf){ frag.append(buf); buf=''; } const sp=document.createElement('span'); sp.className='xLet'; sp.textContent=ch; frag.append(sp); made.push(sp); } else buf+=ch; if(/\S/.test(ch)) k++; }
-      if(buf) frag.append(buf); t.replaceWith(frag); }
-    const cv=document.createElement('canvas').getContext('2d');
-    const place=()=>{ for(const sp of made){ const cs=getComputedStyle(sp); cv.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
-      const m=cv.measureText(sp.textContent), fs=parseFloat(cs.fontSize);
-      const glyphTop=m.fontBoundingBoxAscent-m.actualBoundingBoxAscent, ch=fs*0.26;
-      let c=sp.querySelector('.xCap'); if(!c){ c=document.createElement('span'); c.className='xCap'; c.setAttribute('aria-hidden','true'); c.innerHTML=capSvg(); sp.append(c); }
-      c.style.height=ch+'px'; c.style.top=(glyphTop-ch*0.62)+'px';
-      c.style.left=(m.actualBoundingBoxLeft>0?-m.actualBoundingBoxLeft:0)-fs*0.03+'px'; c.style.width=(m.actualBoundingBoxLeft+m.actualBoundingBoxRight+fs*0.06)+'px'; } };
-    place(); (document.fonts&&document.fonts.ready||Promise.resolve()).then(place); addEventListener('resize', place);
+    const spans=[];
+    for(const t of texts){ const frag=document.createDocumentFragment();
+      for(const ch of t.textContent){ if(/\s/.test(ch)){ frag.append(ch); continue; }
+        const sp=document.createElement('span'); sp.className='xLet'; sp.textContent=ch; sp.dataset.seed=Math.random(); frag.append(sp); spans.push(sp); }
+      t.replaceWith(frag); }
+    const probe=document.createElement('canvas'), pc=probe.getContext('2d',{willReadFrequently:true});
+    function draw(sp){
+      const cs=getComputedStyle(sp), fs=parseFloat(cs.fontSize), dpr=Math.min(3,(devicePixelRatio||1)*1.5);
+      const font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+      pc.font=font; const m=pc.measureText(sp.textContent);
+      const pad=Math.ceil(fs*0.25), w=Math.ceil(sp.offsetWidth+2*pad), h=Math.ceil(sp.offsetHeight+2*pad);
+      const W=Math.ceil(w*dpr), H=Math.ceil(h*dpr);
+      probe.width=W; probe.height=H; pc.setTransform(dpr,0,0,dpr,0,0); pc.clearRect(0,0,w,h);
+      pc.font=font; pc.textBaseline='alphabetic'; pc.fillStyle='#000';
+      // базовая линия внутри строчного span: сверху от неё — ascent шрифта
+      const base=pad+(sp.offsetHeight-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2+m.fontBoundingBoxAscent;
+      pc.fillText(sp.textContent, pad, base);
+      const px=pc.getImageData(0,0,W,H).data, top=new Float32Array(W).fill(NaN);
+      for(let x=0;x<W;x++) for(let y=0;y<H;y++){ if(px[(y*W+x)*4+3]>110){ top[x]=y; break; } }
+      // сглаживаем контур, чтобы снег не повторял пиксельную лесенку
+      const sm=new Float32Array(W).fill(NaN), R=Math.max(1,Math.round(dpr*1.5));
+      for(let x=0;x<W;x++){ if(isNaN(top[x])) continue; let a=0,c=0; for(let k=-R;k<=R;k++){ const v=top[x+k]; if(v===v && Math.abs(v-top[x])<dpr*3){ a+=v; c++; } } sm[x]=a/c; }
+      const seed=+sp.dataset.seed*100, maxT=fs*0.13*dpr;
+      const thick=new Float32Array(W);
+      for(let x=0;x<W;x++){ if(isNaN(sm[x])) continue;
+        const l=sm[x-2], r=sm[x+2]; const slope=(l===l&&r===r)?Math.abs(r-l)/4:9;
+        const flat=Math.max(0,Math.min(1,1.25-slope*0.55));
+        const lumps=0.86+0.1*Math.sin(x/(dpr*fs*0.09)+seed)+0.06*Math.sin(x/(dpr*fs*0.031)+seed*1.7);
+        thick[x]=maxT*flat*lumps; }
+      // края сугроба скругляем: у начала и конца каждого участка снег сходит на нет
+      const T0=Float32Array.from(thick), L=maxT*1.1;
+      for(let x=0;x<W;x++){ if(!T0[x]) continue; let d=0; while(d<L && T0[x-d-1]>0 && T0[x+d+1]>0) d++; const u=Math.min(1,(d+1)/L); thick[x]=T0[x]*Math.sqrt(1-(1-u)*(1-u)); }
+      let c=sp.querySelector('canvas.xSnowCap'); if(!c){ c=document.createElement('canvas'); c.className='xSnowCap'; c.setAttribute('aria-hidden','true'); sp.append(c); }
+      c.width=W; c.height=H; c.style.width=w+'px'; c.style.height=h+'px'; c.style.left=(-pad)+'px'; c.style.top=(-pad)+'px';
+      const g=c.getContext('2d'); g.clearRect(0,0,W,H);
+      const grad=g.createLinearGradient(0,0,0,H); grad.addColorStop(0,'#ffffff'); grad.addColorStop(1,'#dfe9f5'); g.fillStyle=grad;
+      g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=dpr*1.2; g.shadowOffsetY=dpr*0.6;
+      let x=0;
+      while(x<W){ while(x<W && !(thick[x]>dpr*0.35)) x++; if(x>=W) break; const x0=x;
+        while(x<W && thick[x]>dpr*0.35) x++; const x1=x-1;
+        g.beginPath(); g.moveTo(x0, sm[x0]+dpr*0.8);
+        for(let i=x0;i<=x1;i++) g.lineTo(i, sm[i]-thick[i]);
+        for(let i=x1;i>=x0;i--) g.lineTo(i, sm[i]+dpr*0.8);
+        g.closePath(); g.fill(); }
+    }
+    const all=()=>spans.forEach(draw);
+    all(); (document.fonts&&document.fonts.ready||Promise.resolve()).then(all);
+    let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(all,150); });
   }
-  function caps(){
-    // Albion Journal: l и b в Albion, J и последняя l в Journal (у A верх острый, снегу не на чем лежать)
-    capLetters(document.querySelector('#heroTop h1'), [1,2,6,12]);
-  }
+  function caps(){ snowLetters(document.querySelector('#heroTop h1')); }
   const SANTA_BMP="80,83,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAA/0AAAAAAAAAAAAAAAAAAAAAAAAPwUAAAAAAAAAAAAAAAAAAAAAAAD/UB9UAAAAAAAAAAAAAAAAAAAAA/EB///wAAAAAAAAAAAAAAAAAAAUwAP//3wAAAAAAAAAAAAAAAAAAcNAD/8Hx0AAAAAAAAAAAAAAAAA9DQA/QAHw9AAAAAAAAAAAAAAAAHwMAPwAAABfAAAAAAAAAAAAAAAA/BAH0AAAAffQAAAAAAAAAAAAAAPwED9AAAAV/9AAAAAAAAAAAAAAD/BBwAAF9RQH8AAAAAAAAAAAAAB/0AEAAf/30NBwAAAAAAAAAAAAA3/AAAH//9AAEBwAAAAAAAAAAAAMfwAAP///9VQABwAAAAAAAAAAAHT9AAH9/////fwAAAAAAAAAAAABwf0AFBF9//////RAAAAAAAAAAAMD9QAAR/3//////UAAAAUAAAAAAwfwAB/////////X1AAAVAAAAAABD9AAH//9f/////X/QAFQAAAAAAA/0AH///3////99A/wBVUAAAAAAH/Af//3//////9VDdAAFVQAAAAAzwB/X//////3//cFdAAARAAAAANPAfR/////3////wfwAABRAAAAD10DwH9/////9//1BPAAAFBAAAAVRAdA3P//3/9HR/0M0AADQEAAADBEDwN//8dEABHdVQ/QABUEQAAAMAQRAf/HAAAAAAAAH3AB3XVAAAAwABNB/QAAfVAAAAB/MB9f/QAAADQAAUFEAAR/9E/QAB0U/H/0AAAAHQABEAARf9/ff0AAETD8f3AAAAAHAAFQAB3f/dx9BfQB0P39AAAAAAMAAUAEBf//3fxfQABAf/wAAAAAA0ADQADAH9/N1fwAAUA//AAAAAABQABBQHABf00fQAAAAAB8AAAAAAFAAABA0BAAAAAEAAQAAD0AAAAAB/1AAcD8XQAdAHQADQAAP/QAAAB//8APQP9AAD8AABQUAQA//QAAAP//9ABA//QBfwAB9B9dVD/NAAAD///QANR/1df/B/XwEH/QP98AAAP//8AD8D9//f8H/0Aw/ff/3QAAB///0AfVBH/xfwH8AB////91AAAP///0BXwA/8f/VHwAMX//3VAAAA////AA8QD/Bf9AHAAwP8H9AAAAA39f8AP9AHwQAAAEAfQfARAAAAAHX0dQFP1B9PQAAHQBfD0AAAAAAAFXwAAA/wfX/UAD/0EPfQAAAAAAAPBAAEP9T3//0B1/wEcP0AAAAAAAQEAAHx9F///QVQf1V0f0AAAAAAADXAD0P0Pf9UAAAN9H33wAAAAAAAEAAHA9H39wAAB0AAH98AAAAAAAAQABUdf//QAQAAfAF/TQAAAAAAABAAcf0BfQA//AAHHPwQAAAAAAAAEAAD9XQAAPQEAAB/DAAAAAAAAAAQAAP/9UAD9AcAAP0HQAAAAAAAABAAA999AEQfHABA9APQAAAAAAAAEAEcX/cVQH0PAERUB1AAAAAAAAAAAQB/9zNB/RPcB1QPQAAAAAAAAAAAAf//09f/M30B/X1AAAAAAAAAAAAH/f/33f83XwA//0AAAAAAAAAAAA3x//f//3PRcD/3UAAAAAAAAAAADUP/8///0NFwN/VwAAAAAAAAAAAMBX/3X//QwDUzzDAAAAAAAAAAAAwAP/0f99DwNRPEEAAAAAAAAAAABAB/9Af/cfw/Q9QAAAAAAAAAAAAAE/zQB//T/x8D8AAAAAAAAAAAAAAT8cAD31//B0EwAAAAAAAAAAAAAANzwUddf/9D0DAAAAAAAAAAAAAAAxUBXR3/10BwEAAAAAAAAAAAAAADHAf0Hf/TRDAAAAAAAAAAAAAAAAEdDXAPfdEMMAAAAAAAAAAAAAAAABMFMA/8wBwQAAAAAAAAAAAAAAABAAQUDXDABBAAAAAAAAAAAAAAAAAAAAQdcUAQAAAAAAAAAAAAAAAAAAAAAR0QQAAAAAAAAAAAAAAAAAAAEAABHQBAAAAAAAAAAAAAAAAAAAAQAAQPAAAAAAAAAAAAAAAAAAAAAAAAAA9AAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
   const SANTA_TXT=[[194,37],[195,37],[196,37],[197,37],[198,37],[200,36],[201,36],[202,35],[203,34],[204,33],[205,31],[205,32],[206,29],[206,30],[206,31],[207,26],[207,27],[207,28],[207,29],[208,23],[208,24],[208,25],[208,26],[208,27],[209,19],[208,28],[209,20],[209,21],[209,22],[210,14],[209,23],[210,15],[209,24],[210,16],[209,25],[210,17],[210,18],[210,19],[209,28],[210,20],[209,29],[210,21],[211,13],[210,22],[211,14],[211,15],[211,16],[211,17],[211,18],[210,28],[210,29],[212,13],[210,30],[212,14],[211,28],[211,30],[211,31],[212,28],[212,31],[212,32],[213,28],[213,32],[213,33],[214,28],[214,33],[214,34],[214,35],[215,28],[215,33],[215,34],[215,35],[215,36],[216,28],[215,37],[216,29],[216,30],[216,31],[216,32],[217,24],[216,33],[217,25],[216,34],[217,26],[216,35],[217,27],[218,19],[216,36],[217,28],[218,20],[216,37],[217,29],[218,21],[217,30],[218,22],[219,14],[217,31],[218,23],[219,15],[217,32],[218,24],[219,16],[217,33],[218,25],[219,17],[218,26],[219,18],[218,27],[219,19],[218,28],[219,20],[220,12],[219,21],[220,13],[219,22],[220,14],[219,23],[220,15],[220,16],[220,17],[220,18],[221,12],[221,13],[221,14],[222,32],[222,33],[222,34],[222,35],[222,36],[223,31],[223,32],[223,33],[223,34],[223,35],[223,36],[223,37],[224,29],[224,30],[224,31],[225,28],[224,37],[225,29],[226,28],[225,37],[227,27],[228,27],[229,27],[229,33],[229,34],[229,35],[230,27],[229,36],[230,28],[230,30],[230,31],[230,32],[230,33],[230,34],[230,35],[231,27],[230,36],[231,28],[230,37],[231,29],[231,30],[231,31],[231,32],[232,27],[231,36],[232,28],[231,37],[232,36],[234,43],[234,44],[235,39],[235,40],[235,41],[235,42],[236,34],[235,43],[236,35],[235,44],[236,36],[236,37],[237,29],[236,38],[237,30],[236,39],[237,31],[236,40],[237,32],[237,33],[237,34],[237,35],[238,27],[237,36],[238,28],[237,37],[238,29],[238,30],[238,31],[238,32],[238,33],[239,27],[239,28],[238,37],[239,30],[239,31],[239,37],[240,29],[241,28],[240,37],[242,27],[241,37],[243,27],[242,36],[243,34],[243,35],[244,27],[243,36],[244,32],[244,33],[244,34],[244,35],[245,27],[245,28],[245,29],[245,30],[245,31],[245,32],[245,33],[246,28],[246,29],[246,30],[246,31],[247,43],[247,44],[248,39],[248,40],[248,41],[248,42],[249,34],[248,43],[249,35],[248,44],[249,36],[249,37],[250,29],[249,38],[250,30],[249,39],[250,31],[249,40],[250,32],[250,33],[250,34],[250,35],[251,27],[250,36],[251,28],[250,37],[251,29],[251,30],[251,31],[251,32],[251,33],[252,27],[252,28],[251,37],[252,30],[252,31],[252,37],[253,29],[254,28],[253,37],[255,27],[254,37],[256,27],[255,36],[256,34],[256,35],[257,27],[256,36],[257,32],[257,33],[257,34],[257,35],[258,27],[258,28],[258,29],[258,30],[258,31],[258,32],[258,33],[259,28],[259,29],[259,30],[259,31],[261,43],[261,44],[263,32],[263,33],[263,34],[263,35],[262,44],[263,36],[264,28],[264,29],[264,30],[264,31],[264,32],[264,33],[264,34],[264,35],[265,27],[263,44],[264,36],[265,28],[264,37],[265,29],[265,30],[265,31],[265,32],[266,27],[264,44],[266,28],[265,37],[265,44],[266,37],[266,43],[267,42],[268,36],[268,39],[268,40],[268,41],[269,35],[269,36],[269,37],[269,38],[269,39],[270,31],[270,32],[270,33],[270,34],[270,35],[271,27],[270,36],[271,28],[271,29],[271,30],[271,31],[271,32],[271,33],[272,27],[272,28],[272,29],[179,52],[180,49],[180,50],[180,51],[180,52],[180,53],[181,47],[181,48],[181,49],[181,50],[181,51],[182,46],[182,47],[183,45],[181,69],[184,45],[182,65],[182,66],[182,67],[182,68],[182,69],[183,61],[185,45],[183,62],[183,63],[183,64],[184,56],[183,65],[184,57],[183,66],[184,58],[183,67],[184,59],[185,51],[184,60],[185,52],[184,61],[185,53],[184,62],[185,54],[186,46],[184,63],[185,55],[186,47],[184,64],[185,56],[186,48],[185,57],[186,49],[185,58],[186,50],[185,59],[186,51],[185,60],[186,52],[185,61],[186,53],[185,62],[186,54],[186,55],[187,47],[186,56],[187,48],[186,57],[187,49],[186,58],[187,50],[186,59],[187,51],[187,52],[187,56],[187,57],[188,54],[188,55],[189,52],[189,53],[190,51],[191,49],[192,48],[193,47],[194,46],[192,67],[192,68],[192,69],[193,62],[195,46],[193,63],[193,64],[193,65],[194,57],[193,66],[194,58],[193,67],[194,59],[193,68],[194,60],[195,52],[193,69],[194,61],[195,53],[194,62],[195,54],[196,46],[194,63],[195,55],[196,47],[194,64],[195,56],[196,48],[194,65],[195,57],[196,49],[195,58],[196,50],[195,59],[196,51],[195,60],[196,52],[195,61],[196,53],[196,54],[196,55],[197,47],[196,56],[197,48],[197,49],[197,50],[197,51],[199,64],[199,65],[199,66],[199,67],[200,62],[200,63],[200,64],[200,65],[200,66],[200,67],[200,68],[201,61],[201,62],[201,63],[201,68],[202,60],[201,69],[202,61],[203,59],[202,69],[203,64],[204,59],[203,69],[204,63],[205,59],[204,69],[205,62],[206,59],[205,68],[206,60],[206,61],[206,67],[209,59],[209,60],[209,61],[210,59],[210,60],[210,61],[210,62],[210,63],[210,64],[210,65],[210,66],[210,67],[210,68],[211,66],[211,67],[211,68],[211,69],[212,68],[213,67],[214,66],[215,59],[215,60],[215,61],[215,62],[215,63],[215,64],[215,65],[216,59],[216,60],[216,61],[216,62],[216,63],[216,64],[216,65],[216,66],[216,67],[216,68],[216,69],[217,68],[217,69],[218,68],[219,67],[220,65],[221,59],[221,63],[221,64],[222,59],[222,60],[222,61],[222,62],[233,50],[233,51],[233,52],[233,53],[234,47],[234,48],[234,49],[234,50],[234,51],[234,52],[235,46],[235,47],[235,48],[233,68],[233,69],[236,45],[236,46],[234,69],[237,45],[235,69],[238,45],[236,69],[239,46],[239,47],[239,48],[239,49],[239,50],[239,51],[239,52],[237,69],[239,53],[239,54],[239,55],[240,47],[239,56],[240,48],[239,57],[240,49],[239,58],[240,50],[239,59],[240,51],[239,60],[240,52],[238,69],[240,53],[240,54],[240,55],[240,56],[240,57],[240,58],[240,59],[240,60],[240,68],[241,60],[241,68],[242,60],[242,67],[243,59],[243,66],[244,59],[244,65],[244,66],[245,58],[245,63],[245,64],[246,56],[245,65],[246,61],[246,62],[246,63],[247,55],[247,59],[247,60],[247,61],[248,53],[247,62],[248,54],[248,55],[248,56],[248,57],[248,58],[248,59],[249,51],[248,60],[249,52],[249,53],[249,54],[249,55],[249,56],[250,48],[249,57],[250,49],[250,50],[250,51],[250,52],[250,53],[250,54],[251,46],[250,55],[251,47],[251,48],[251,49],[251,50],[251,51],[252,46],[252,47],[252,64],[252,65],[252,66],[252,67],[253,62],[253,63],[253,64],[253,65],[253,66],[253,67],[253,68],[254,61],[254,62],[254,63],[254,68],[255,60],[254,69],[255,61],[256,59],[255,69],[256,64],[257,59],[256,69],[257,63],[258,59],[257,69],[258,62],[259,59],[258,68],[259,60],[259,61],[259,67],[262,64],[262,65],[262,66],[262,67],[262,68],[263,63],[263,64],[263,65],[263,66],[263,67],[263,68],[263,69],[264,61],[264,62],[264,63],[265,60],[264,69],[265,61],[266,60],[265,69],[267,59],[268,59],[269,59],[269,65],[269,66],[269,67],[270,59],[269,68],[270,60],[270,62],[270,63],[270,64],[270,65],[270,66],[270,67],[271,59],[270,68],[271,60],[270,69],[271,61],[271,62],[271,63],[271,64],[272,59],[271,68],[272,60],[271,69],[272,68],[277,57],[277,58],[277,59],[278,57],[278,58],[278,59],[278,60],[279,58],[278,67],[278,68],[279,60],[279,64],[279,65],[279,66],[279,67],[279,68],[280,60],[279,69],[280,63],[280,64],[280,65],[281,60],[280,69],[281,61],[281,62],[282,59],[282,60],[281,69],[282,68],[287,67],[287,68],[287,69],[288,67],[288,68],[289,60],[288,69],[289,61],[289,62],[290,54],[289,63],[290,55],[291,47],[289,64],[290,56],[291,48],[290,57],[291,49],[290,58],[291,50],[289,67],[290,59],[291,51],[289,68],[290,60],[291,52],[289,69],[291,53],[291,54],[292,46],[291,55],[292,47],[291,56],[292,48],[292,49],[292,50],[292,51],[292,52],[293,46],[293,47],[293,48]];
   // ─── Дед Мороз на главной вместо наковальни (сезон, выключается вместе с оформлением) ───
